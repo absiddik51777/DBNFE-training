@@ -10,6 +10,14 @@ interface BuilderPageEditorProps {
   useBengaliDigits: boolean;
   onChangePage: (next: DocumentPrintConfig) => void;
   onChangeUseBengaliDigits: (next: boolean) => void;
+  modularTopRepeat?: {
+    value: boolean;
+    onChange: (next: boolean) => void;
+  };
+  modularBottomRepeat?: {
+    value: boolean;
+    onChange: (next: boolean) => void;
+  };
 }
 
 export const BuilderPageEditor: React.FC<BuilderPageEditorProps> = ({
@@ -17,6 +25,8 @@ export const BuilderPageEditor: React.FC<BuilderPageEditorProps> = ({
   useBengaliDigits,
   onChangePage,
   onChangeUseBengaliDigits,
+  modularTopRepeat,
+  modularBottomRepeat,
 }) => {
   const { fontFamily: globalFont } = useTheme();
   const activeFontOption = getAppFontOption(globalFont);
@@ -129,7 +139,7 @@ export const BuilderPageEditor: React.FC<BuilderPageEditorProps> = ({
         </label>
 
         <label className="min-h-[44px] py-1.5 flex items-center justify-between gap-3 cursor-pointer select-none">
-          <span className="text-sm text-theme-text-primary">পৃষ্ঠা নম্বর</span>
+          <span className="text-sm text-theme-text-primary">অতিরিক্ত ফুটার পৃষ্ঠা নম্বর</span>
           <input
             type="checkbox"
             checked={page.showPageNumbers}
@@ -138,25 +148,67 @@ export const BuilderPageEditor: React.FC<BuilderPageEditorProps> = ({
           />
         </label>
 
-        <label className="min-h-[44px] py-1.5 flex items-center justify-between gap-3 cursor-pointer select-none">
-          <span className="text-sm text-theme-text-primary">তৈরির তারিখ</span>
-          <input
-            type="checkbox"
-            checked={page.showGeneratedDate}
-            onChange={(e) => update('showGeneratedDate', e.target.checked)}
-            className="w-5 h-5 accent-theme-primary rounded cursor-pointer"
-          />
-        </label>
+        {!modularTopRepeat && (
+          <label className="min-h-[44px] py-1.5 flex items-center justify-between gap-3 cursor-pointer select-none">
+            <span className="text-sm text-theme-text-primary">তৈরির তারিখ</span>
+            <input
+              type="checkbox"
+              checked={page.showGeneratedDate}
+              onChange={(e) => update('showGeneratedDate', e.target.checked)}
+              className="w-5 h-5 accent-theme-primary rounded cursor-pointer"
+            />
+          </label>
+        )}
 
-        <label className="min-h-[44px] py-1.5 flex items-center justify-between gap-3 cursor-pointer select-none">
-          <span className="text-sm text-theme-text-primary">সকল পৃষ্ঠায় হেডার রিপিট</span>
-          <input
-            type="checkbox"
-            checked={page.repeatHeaderOnAllPages}
-            onChange={(e) => update('repeatHeaderOnAllPages', e.target.checked)}
-            className="w-5 h-5 accent-theme-primary rounded cursor-pointer"
-          />
-        </label>
+        {modularTopRepeat ? (
+          <>
+            <label className="min-h-[44px] py-1.5 flex items-center justify-between gap-3 cursor-pointer select-none">
+              <div>
+                <div className="text-sm text-theme-text-primary">
+                  Top (শিরোনাম) সব পেইজে রিপিট
+                </div>
+                <div className="text-[11px] text-theme-text-secondary">
+                  স্মারক ও তারিখ শুধু ১ম পেইজেই থাকবে, বাকি অংশ সব পেইজে রিপিট হবে
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                checked={modularTopRepeat.value}
+                onChange={(e) => modularTopRepeat.onChange(e.target.checked)}
+                className="w-5 h-5 accent-theme-primary rounded cursor-pointer shrink-0"
+              />
+            </label>
+
+            {modularBottomRepeat && (
+              <label className="min-h-[44px] py-1.5 flex items-center justify-between gap-3 cursor-pointer select-none">
+                <div>
+                  <div className="text-sm text-theme-text-primary">
+                    Bottom (স্বাক্ষর) প্রতি পেইজে রিপিট
+                  </div>
+                  <div className="text-[11px] text-theme-text-secondary">
+                    বন্ধ থাকলে স্বাক্ষর এলাকা শুধু রিপোর্টের শেষে দেখাবে
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={modularBottomRepeat.value}
+                  onChange={(e) => modularBottomRepeat.onChange(e.target.checked)}
+                  className="w-5 h-5 accent-theme-primary rounded cursor-pointer shrink-0"
+                />
+              </label>
+            )}
+          </>
+        ) : (
+          <label className="min-h-[44px] py-1.5 flex items-center justify-between gap-3 cursor-pointer select-none">
+            <span className="text-sm text-theme-text-primary">সকল পৃষ্ঠায় হেডার রিপিট</span>
+            <input
+              type="checkbox"
+              checked={page.repeatHeaderOnAllPages}
+              onChange={(e) => update('repeatHeaderOnAllPages', e.target.checked)}
+              className="w-5 h-5 accent-theme-primary rounded cursor-pointer"
+            />
+          </label>
+        )}
       </div>
     </div>
   );

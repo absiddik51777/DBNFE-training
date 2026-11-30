@@ -421,6 +421,54 @@
         "page",
         "useBengaliDigits",
         "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ModularReportTemplate": {
+      "title": "ModularReportTemplate",
+      "description": "Modular section-based custom report builder template with 6-column flex grid, tables, and charts",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 160 },
+        "dataSource": { "type": "string", "enum": ["trainees", "attendance-summary"] },
+        "repeatTopOnAllPages": { "type": "boolean" },
+        "repeatBottomOnAllPages": { "type": "boolean" },
+        "reportDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "sections": { "type": "array" },
+        "tableConfig": {
+          "type": "object",
+          "properties": {
+            "columns": { "type": "array" },
+            "showHeader": { "type": "boolean" },
+            "stripedRows": { "type": "boolean" },
+            "headerBgHex": { "type": "string", "maxLength": 20 },
+            "borderStyle": { "type": "string", "enum": ["full", "horizontal", "minimal"] },
+            "cellPadding": { "type": "string", "enum": ["compact", "normal", "relaxed"] },
+            "emptyMessage": { "type": "string", "maxLength": 250 }
+          }
+        },
+        "page": { "type": "object" },
+        "useBengaliDigits": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": [
+        "id",
+        "name",
+        "dataSource",
+        "repeatTopOnAllPages",
+        "sections",
+        "tableConfig",
+        "page",
+        "useBengaliDigits",
+        "createdBy",
         "createdAt"
       ]
     }
@@ -489,6 +537,10 @@
     "/report_templates/{templateId}": {
       "schema": "ReportTemplate",
       "description": "Saved custom official report builder templates"
+    },
+    "/modular_report_templates/{templateId}": {
+      "schema": "ModularReportTemplate",
+      "description": "Saved modular section-based custom report templates with flex columns, tables, and charts"
     }
   }
 }

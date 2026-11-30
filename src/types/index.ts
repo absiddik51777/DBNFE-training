@@ -448,3 +448,115 @@ export interface ReportTemplate {
   updatedAt?: number;
 }
 
+export type ModularSectionType = 'header' | 'top' | 'body' | 'bottom' | 'footer';
+
+export type ModularColumnWidth = 1 | 2 | 3 | 4 | 5 | 6;
+
+export type ModularBlockType =
+  | 'text'
+  | 'image'
+  | 'memo-date'
+  | 'table'
+  | 'chart'
+  | 'signature'
+  | 'divider';
+
+export type ModularChartType = 'bar' | 'horizontal-bar' | 'pie' | 'donut' | 'line';
+
+export type ModularChartDataSource =
+  | 'gender'
+  | 'eligibility'
+  | 'brn-status'
+  | 'trade-counts'
+  | 'batch-counts'
+  | 'status'
+  | 'attendance-totals'
+  | 'custom';
+
+export type ModularChartPalette = 'emerald' | 'navy' | 'slate' | 'warm';
+
+export interface ModularChartCustomDatum {
+  label: string;
+  value: number;
+}
+
+export interface ModularChartConfig {
+  chartType: ModularChartType;
+  dataSource: ModularChartDataSource;
+  title: string;
+  heightPx: number;
+  showLegend: boolean;
+  showValues: boolean;
+  palette: ModularChartPalette;
+  customSeries?: ModularChartCustomDatum[];
+}
+
+export interface ModularReportColumn {
+  id: string;
+  width: ModularColumnWidth; // 1..6 out of 6 (Bootstrap-style flex grid)
+  blockType: ModularBlockType;
+  align: 'left' | 'center' | 'right';
+  verticalAlign?: 'top' | 'middle' | 'bottom';
+  // Text block
+  text?: string;
+  fontSizeScale?: number;
+  fontWeight?: 'normal' | 'medium' | 'semibold' | 'bold';
+  lineHeight?: number;
+  boxStyle?: 'none' | 'underline' | 'pill-box' | 'bordered';
+  // Image / Logo block
+  imageUrl?: string;
+  imageSizePx?: number;
+  // Memo / Date / Page Number block
+  memoDateMode?: 'memo' | 'dual-date' | 'page-number';
+  memoPrefix?: string;
+  memoValue?: string;
+  // Signature block
+  sigLabel?: string;
+  sigName?: string;
+  sigDesignation?: string;
+  // Chart block
+  chart?: ModularChartConfig;
+  // Divider / Spacer block
+  dividerStyle?: 'solid' | 'dashed' | 'blank';
+}
+
+export interface ModularReportSection {
+  id: string;
+  type: ModularSectionType;
+  title: string;
+  columns: ModularReportColumn[];
+  gapPx: number;
+  paddingY: number;
+  borderTop?: boolean;
+  borderBottom?: boolean;
+  borderBox?: boolean;
+  backgroundHex?: string;
+}
+
+export interface ModularTableConfig {
+  columns: ReportTemplateColumn[];
+  showHeader: boolean;
+  stripedRows: boolean;
+  headerBgHex: string;
+  borderStyle: 'full' | 'horizontal' | 'minimal';
+  cellPadding: 'compact' | 'normal' | 'relaxed';
+  emptyMessage: string;
+}
+
+export interface ModularReportTemplate {
+  id: string;
+  name: string;
+  dataSource: 'trainees' | 'attendance-summary';
+  repeatTopOnAllPages: boolean;
+  repeatBottomOnAllPages?: boolean;
+  reportDate?: string;
+  sections: ModularReportSection[];
+  tableConfig: ModularTableConfig;
+  page: DocumentPrintConfig;
+  useBengaliDigits: boolean;
+  createdBy: string;
+  createdAt: number;
+  updatedAt?: number;
+}
+
+

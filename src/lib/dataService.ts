@@ -247,6 +247,39 @@ function normalizeDoc<T extends { id: string }>(col: string, data: any, docId: s
     item.useBengaliDigits = item.useBengaliDigits !== false;
     item.createdAt = toTimestampNumber(item.createdAt);
     if (item.updatedAt) item.updatedAt = toTimestampNumber(item.updatedAt);
+  } else if (col === 'modular_report_templates') {
+    item.name = String(item.name || 'নামবিহীন মডুলার টেমপ্লেট').trim() || 'নামবিহীন মডুলার টেমপ্লেট';
+    item.dataSource = item.dataSource === 'attendance-summary' ? 'attendance-summary' : 'trainees';
+    item.repeatTopOnAllPages = Boolean(item.repeatTopOnAllPages);
+    if (typeof item.reportDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item.reportDate.trim())) {
+      item.reportDate = item.reportDate.trim();
+    } else {
+      delete item.reportDate;
+    }
+    item.sections = Array.isArray(item.sections) ? item.sections : [];
+    const rawTc = (item.tableConfig && typeof item.tableConfig === 'object' ? item.tableConfig : {}) as Record<string, any>;
+    item.tableConfig = {
+      columns: Array.isArray(rawTc.columns) ? rawTc.columns : [],
+      showHeader: rawTc.showHeader !== false,
+      stripedRows: Boolean(rawTc.stripedRows),
+      headerBgHex: typeof rawTc.headerBgHex === 'string' && rawTc.headerBgHex ? rawTc.headerBgHex : '#f1f5f9',
+      borderStyle:
+        rawTc.borderStyle === 'horizontal' || rawTc.borderStyle === 'minimal'
+          ? rawTc.borderStyle
+          : 'full',
+      cellPadding:
+        rawTc.cellPadding === 'compact' || rawTc.cellPadding === 'relaxed'
+          ? rawTc.cellPadding
+          : 'normal',
+      emptyMessage:
+        typeof rawTc.emptyMessage === 'string' && rawTc.emptyMessage
+          ? rawTc.emptyMessage
+          : 'নির্বাচিত ফিল্টার অনুযায়ী কোনো প্রশিক্ষণার্থী পাওয়া যায়নি।',
+    };
+    item.page = normalizeDocumentPrintConfig(item.page, 'portrait');
+    item.useBengaliDigits = item.useBengaliDigits !== false;
+    item.createdAt = toTimestampNumber(item.createdAt);
+    if (item.updatedAt) item.updatedAt = toTimestampNumber(item.updatedAt);
   }
 
   return item as T;
@@ -381,7 +414,8 @@ export const dataService = {
       'exams',
       'marks',
       'notifications',
-      'report_templates'
+      'report_templates',
+      'modular_report_templates'
     ];
 
     if (!alwaysDirectDelete.includes(collectionName)) {

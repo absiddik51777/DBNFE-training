@@ -58,6 +58,43 @@ export interface DocumentTableRenderContext extends DocumentRenderContext {
   includeTableFooter: boolean;
 }
 
+export interface ModularSectionRenderEntry {
+  id: string;
+  type: 'header' | 'top' | 'body' | 'bottom' | 'footer';
+  hasTable: boolean;
+}
+
+export interface ModularPageSectionPlacement {
+  sectionIndex: number;
+  rowIndices?: number[];
+  isTableContinuation?: boolean;
+}
+
+export interface ModularPageSlice {
+  headerIndices: number[];
+  topIndices: number[];
+  bodyPlacements: ModularPageSectionPlacement[];
+  bottomIndices: number[];
+  footerIndices: number[];
+}
+
+export interface ModularDocumentSpec {
+  sections: ModularSectionRenderEntry[];
+  repeatTopOnAllPages: boolean;
+  repeatBottomOnAllPages?: boolean;
+  tableRowCount: number;
+  renderSection: (
+    sectionIndex: number,
+    ctx: DocumentRenderContext & {
+      rowIndices?: number[];
+      isTableContinuation?: boolean;
+      isRepeatedTop?: boolean;
+      pageIndex: number;
+      totalPages: number;
+    }
+  ) => React.ReactNode;
+}
+
 interface DocumentPrintFrameProps {
   documentTitle: string;
   fileNamePrefix: string;
@@ -77,6 +114,9 @@ interface DocumentPrintFrameProps {
   renderHeader?: (ctx: DocumentRenderContext) => React.ReactNode;
   renderTable?: (ctx: DocumentTableRenderContext) => React.ReactNode;
   renderFooter?: (ctx: DocumentRenderContext) => React.ReactNode;
+
+  // Modular multi-section mode
+  modularSpec?: ModularDocumentSpec;
 
   // Extracted HTML / DOM mode (used by GlobalDocumentPrintHost)
   extractedHeaderHtml?: string;
@@ -131,6 +171,46 @@ function blockSlicesEqual(a: number[][], b: number[][]): boolean {
   return true;
 }
 
+function numArrEqual(a: number[], b: number[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
+function modularSlicesEqual(a: ModularPageSlice[], b: ModularPageSlice[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    const sa = a[i];
+    const sb = b[i];
+    if (
+      !numArrEqual(sa.headerIndices, sb.headerIndices) ||
+      !numArrEqual(sa.topIndices, sb.topIndices) ||
+      !numArrEqual(sa.bottomIndices, sb.bottomIndices) ||
+      !numArrEqual(sa.footerIndices, sb.footerIndices) ||
+      sa.bodyPlacements.length !== sb.bodyPlacements.length
+    ) {
+      return false;
+    }
+    for (let j = 0; j < sa.bodyPlacements.length; j++) {
+      const pa = sa.bodyPlacements[j];
+      const pb = sb.bodyPlacements[j];
+      if (
+        pa.sectionIndex !== pb.sectionIndex ||
+        Boolean(pa.isTableContinuation) !== Boolean(pb.isTableContinuation) ||
+        Boolean(pa.rowIndices) !== Boolean(pb.rowIndices)
+      ) {
+        return false;
+      }
+      if (pa.rowIndices && pb.rowIndices && !numArrEqual(pa.rowIndices, pb.rowIndices)) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
 function escapeHtml(text: string): string {
   return text
     .replace(/&/g, '&amp;')
@@ -170,6 +250,7 @@ export const DocumentPrintFrame: React.FC<DocumentPrintFrameProps> = ({
   renderHeader,
   renderTable,
   renderFooter,
+  modularSpec,
   extractedHeaderHtml,
   extractedTableSpec,
   extractedFooterHtml,
@@ -210,8 +291,9 @@ export const DocumentPrintFrame: React.FC<DocumentPrintFrameProps> = ({
   const usableWidthPx = Math.max(200, paperWidthPx - padLeftPx - padRightPx);
   const usableHeightPx = Math.max(180, paperHeightPx - padTopPx - padBottomPx);
 
+  const isModularMode = Boolean(modularSpec);
   const isBlocksMode =
-    !renderTable && !extractedTableSpec && Boolean(extractedBlocksHtml?.length);
+    !isModularMode && !renderTable && !extractedTableSpec && Boolean(extractedBlocksHtml?.length);
   const effectiveRowCount = extractedTableSpec
     ? extractedTableSpec.rowHtmls.length
     : rowCount;
@@ -248,10 +330,44 @@ export const DocumentPrintFrame: React.FC<DocumentPrintFrameProps> = ({
     [effectiveRowCount, renderTable, extractedTableSpec]
   );
 
+  const defaultModularSlices = useMemo<ModularPageSlice[]>(() => {
+    if (!modularSpec) return [];
+    const headerIndices: number[] = [];
+    const topIndices: number[] = [];
+    const bodyPlacements: ModularPageSectionPlacement[] = [];
+    const bottomIndices: number[] = [];
+    const footerIndices: number[] = [];
+    const allRows = Array.from({ length: modularSpec.tableRowCount }, (_, i) => i);
+
+    modularSpec.sections.forEach((sec, idx) => {
+      if (sec.type === 'header') headerIndices.push(idx);
+      else if (sec.type === 'top') topIndices.push(idx);
+      else if (sec.type === 'bottom') bottomIndices.push(idx);
+      else if (sec.type === 'footer') footerIndices.push(idx);
+      else {
+        bodyPlacements.push({
+          sectionIndex: idx,
+          ...(sec.hasTable ? { rowIndices: allRows, isTableContinuation: false } : {}),
+        });
+      }
+    });
+
+    return [
+      {
+        headerIndices,
+        topIndices,
+        bodyPlacements,
+        bottomIndices,
+        footerIndices,
+      },
+    ];
+  }, [modularSpec]);
+
   const [tablePages, setTablePages] = useState<SheetPageSlice[]>(defaultSlices);
   const [blockPages, setBlockPages] = useState<number[][]>(() =>
     extractedBlocksHtml?.length ? [extractedBlocksHtml.map((_, i) => i)] : [[]]
   );
+  const [modularPages, setModularPages] = useState<ModularPageSlice[]>(defaultModularSlices);
 
   useEffect(() => {
     setTablePages(defaultSlices);
@@ -264,6 +380,12 @@ export const DocumentPrintFrame: React.FC<DocumentPrintFrameProps> = ({
       setBlockPages([[]]);
     }
   }, [extractedBlocksHtml]);
+
+  useEffect(() => {
+    if (isModularMode) {
+      setModularPages(defaultModularSlices);
+    }
+  }, [isModularMode, defaultModularSlices]);
 
   // Measure workspace width for Fit zoom
   useEffect(() => {
@@ -291,6 +413,192 @@ export const DocumentPrintFrame: React.FC<DocumentPrintFrameProps> = ({
     if (!root) return;
 
     const calculate = () => {
+      if (isModularMode && modularSpec) {
+        const secEls = Array.from(
+          root.querySelectorAll(':scope > .doc-mod-sec')
+        ) as HTMLElement[];
+
+        const measureOuterH = (el: HTMLElement | undefined): number => {
+          if (!el) return 0;
+          const cs = window.getComputedStyle(el);
+          return (
+            el.offsetHeight +
+            (parseFloat(cs.marginTop) || 0) +
+            (parseFloat(cs.marginBottom) || 0)
+          );
+        };
+
+        const repeatTopEls = Array.from(
+          root.querySelectorAll(':scope > .doc-mod-sec-top-repeat')
+        ) as HTMLElement[];
+        const repeatTopHByIdx = new Map<number, number>();
+        repeatTopEls.forEach((el) => {
+          const rawIdx = Number(el.getAttribute('data-sec-idx'));
+          if (Number.isFinite(rawIdx)) {
+            repeatTopHByIdx.set(rawIdx, measureOuterH(el));
+          }
+        });
+
+        const headerIndices: number[] = [];
+        const topIndices: number[] = [];
+        const bodyIndices: number[] = [];
+        const bottomIndices: number[] = [];
+        const footerIndices: number[] = [];
+
+        let headerH = 0;
+        let topFirstH = 0;
+        let topRepeatH = 0;
+        let bottomH = 0;
+        let footerH = 0;
+
+        modularSpec.sections.forEach((sec, idx) => {
+          const h = measureOuterH(secEls[idx]);
+          if (sec.type === 'header') {
+            headerIndices.push(idx);
+            headerH += h;
+          } else if (sec.type === 'top') {
+            topIndices.push(idx);
+            topFirstH += h;
+            topRepeatH += modularSpec.repeatTopOnAllPages
+              ? (repeatTopHByIdx.get(idx) ?? h)
+              : 0;
+          } else if (sec.type === 'bottom') {
+            bottomIndices.push(idx);
+            bottomH += h;
+          } else if (sec.type === 'footer') {
+            footerIndices.push(idx);
+            footerH += h;
+          } else {
+            bodyIndices.push(idx);
+          }
+        });
+
+        const buildModularPages = (pageNumReserve: number): ModularPageSlice[] => {
+          const repeatBottom =
+            Boolean(modularSpec.repeatBottomOnAllPages) && bottomIndices.length > 0;
+          const makePage = (isFirst: boolean) => {
+            const includeTop = isFirst || modularSpec.repeatTopOnAllPages;
+            const activeTopH = isFirst
+              ? topFirstH
+              : modularSpec.repeatTopOnAllPages
+              ? topRepeatH
+              : 0;
+            const fixedH =
+              headerH +
+              footerH +
+              pageNumReserve +
+              activeTopH +
+              (repeatBottom ? bottomH : 0) +
+              (repeatBottom ? 12 : 10);
+            return {
+              slice: {
+                headerIndices,
+                topIndices: includeTop ? topIndices : [],
+                bodyPlacements: [] as ModularPageSectionPlacement[],
+                bottomIndices: repeatBottom ? bottomIndices : ([] as number[]),
+                footerIndices,
+              },
+              remaining: Math.max(80, usableHeightPx - fixedH),
+            };
+          };
+
+          const pagesList = [makePage(true)];
+          let cur = pagesList[0];
+
+          const startNextPage = () => {
+            cur = makePage(false);
+            pagesList.push(cur);
+          };
+
+          for (const bIdx of bodyIndices) {
+            const sec = modularSpec.sections[bIdx];
+            const el = secEls[bIdx];
+            const secH = measureOuterH(el);
+
+            if (!sec.hasTable || modularSpec.tableRowCount === 0) {
+              if (cur.slice.bodyPlacements.length > 0 && cur.remaining < secH) {
+                startNextPage();
+              }
+              cur.slice.bodyPlacements.push({
+                sectionIndex: bIdx,
+                ...(sec.hasTable ? { rowIndices: [], isTableContinuation: false } : {}),
+              });
+              cur.remaining = Math.max(0, cur.remaining - secH);
+              continue;
+            }
+
+            // Body section containing a paginated data table
+            const tableEl = el?.querySelector('table') as HTMLTableElement | null;
+            const theadEl = tableEl?.querySelector(':scope > thead') as HTMLElement | null;
+            const tbodyRows = tableEl
+              ? Array.from(tableEl.querySelectorAll(':scope > tbody > tr'))
+              : [];
+
+            const theadH = theadEl ? theadEl.offsetHeight : 0;
+            const tableTotalH = tableEl ? tableEl.offsetHeight : secH;
+            const secWrapperExtraH = Math.max(0, secH - tableTotalH);
+            const rowHeights = tbodyRows.map((tr) => (tr as HTMLElement).offsetHeight || 26);
+
+            const minFirstChunkH = secWrapperExtraH + theadH + (rowHeights[0] || 26);
+            if (cur.slice.bodyPlacements.length > 0 && cur.remaining < minFirstChunkH) {
+              startNextPage();
+            }
+
+            let cursor = 0;
+            let isContinuation = false;
+            while (cursor < modularSpec.tableRowCount) {
+              const overhead = (isContinuation ? 18 : secWrapperExtraH) + theadH;
+              let used = overhead;
+              const chunkRows: number[] = [];
+
+              while (cursor < modularSpec.tableRowCount) {
+                const rh = rowHeights[cursor] || 26;
+                if (chunkRows.length > 0 && used + rh > cur.remaining) {
+                  break;
+                }
+                chunkRows.push(cursor);
+                used += rh;
+                cursor += 1;
+              }
+
+              cur.slice.bodyPlacements.push({
+                sectionIndex: bIdx,
+                rowIndices: chunkRows,
+                isTableContinuation: isContinuation,
+              });
+              cur.remaining = Math.max(0, cur.remaining - used);
+
+              if (cursor < modularSpec.tableRowCount) {
+                isContinuation = true;
+                startNextPage();
+              }
+            }
+          }
+
+          if (bottomIndices.length > 0 && !repeatBottom) {
+            if (
+              cur.slice.bodyPlacements.length > 0 &&
+              cur.remaining < bottomH + 6
+            ) {
+              startNextPage();
+            }
+            cur.slice.bottomIndices = bottomIndices;
+          }
+
+          return pagesList.map((p) => p.slice);
+        };
+
+        const pass1 = buildModularPages(0);
+        const finalModular =
+          pass1.length > 1 && config.showPageNumbers
+            ? buildModularPages(30)
+            : pass1;
+        setModularPages((prev) =>
+          modularSlicesEqual(prev, finalModular) ? prev : finalModular
+        );
+        return;
+      }
+
       if (isBlocksMode) {
         const blockEls = Array.from(root.querySelectorAll(':scope > .doc-measure-block')) as HTMLElement[];
         if (blockEls.length === 0) {
@@ -373,6 +681,8 @@ export const DocumentPrintFrame: React.FC<DocumentPrintFrameProps> = ({
       cancelled = true;
     };
   }, [
+    isModularMode,
+    modularSpec,
     isBlocksMode,
     effectiveRowCount,
     usableWidthPx,
@@ -406,7 +716,7 @@ export const DocumentPrintFrame: React.FC<DocumentPrintFrameProps> = ({
     const ro = new ResizeObserver(measureHeight);
     ro.observe(stack);
     return () => ro.disconnect();
-  }, [paperWidthPx, paperHeightPx, tablePages, blockPages, config]);
+  }, [paperWidthPx, paperHeightPx, tablePages, blockPages, modularPages, config]);
 
   // Close download dropdown on outside click or Escape
   useEffect(() => {
@@ -466,7 +776,11 @@ export const DocumentPrintFrame: React.FC<DocumentPrintFrameProps> = ({
     }
   };
 
-  const totalPageCount = isBlocksMode ? blockPages.length : tablePages.length;
+  const totalPageCount = isModularMode
+    ? modularPages.length
+    : isBlocksMode
+    ? blockPages.length
+    : tablePages.length;
 
   const handleSaveSettings = async ({
     config: nextConfig,
@@ -966,7 +1280,47 @@ export const DocumentPrintFrame: React.FC<DocumentPrintFrameProps> = ({
             lightReset ? 'doc-print-light-reset' : ''
           }`}
         >
-          {isBlocksMode ? (
+          {isModularMode && modularSpec ? (
+            <>
+              {modularSpec.sections.map((sec, sIdx) => (
+                <div
+                  key={sec.id}
+                  className="doc-mod-sec"
+                  data-sec-idx={sIdx}
+                  data-sec-type={sec.type}
+                >
+                  {modularSpec.renderSection(sIdx, {
+                    ...renderCtx,
+                    rowIndices: sec.hasTable
+                      ? Array.from({ length: modularSpec.tableRowCount }, (_, i) => i)
+                      : undefined,
+                    isTableContinuation: false,
+                    isRepeatedTop: false,
+                    pageIndex: 0,
+                    totalPages: 1,
+                  })}
+                </div>
+              ))}
+              {modularSpec.repeatTopOnAllPages &&
+                modularSpec.sections.map((sec, sIdx) =>
+                  sec.type === 'top' ? (
+                    <div
+                      key={`${sec.id}__top_repeat`}
+                      className="doc-mod-sec-top-repeat"
+                      data-sec-idx={sIdx}
+                    >
+                      {modularSpec.renderSection(sIdx, {
+                        ...renderCtx,
+                        isTableContinuation: false,
+                        isRepeatedTop: true,
+                        pageIndex: 1,
+                        totalPages: 2,
+                      })}
+                    </div>
+                  ) : null
+                )}
+            </>
+          ) : isBlocksMode ? (
             extractedBlocksHtml?.map((blockHtml, idx) => (
               <div
                 key={idx}
@@ -1224,7 +1578,111 @@ export const DocumentPrintFrame: React.FC<DocumentPrintFrameProps> = ({
               transformOrigin: 'top left',
             }}
           >
-            {isBlocksMode
+            {isModularMode && modularSpec
+              ? modularPages.map((slice, pageIdx) => (
+                  <div
+                    key={pageIdx}
+                    className="doc-frame-page-item flex flex-col print:block"
+                  >
+                    <div
+                      style={{
+                        width: `${paperWidthPx}px`,
+                        minHeight: `${paperHeightPx}px`,
+                        padding: `${padTopPx}px ${padRightPx}px ${padBottomPx}px ${padLeftPx}px`,
+                        boxSizing: 'border-box',
+                      }}
+                      className="doc-frame-paper flex flex-col justify-between bg-white text-black rounded-[6px] border border-slate-300/90 shadow-[0_6px_22px_rgba(15,23,42,0.16)] print:border-none print:shadow-none print:rounded-none print:w-full print:min-h-0 print:p-0 print:block"
+                    >
+                      <div
+                        style={{ fontFamily: fontCssStack, fontSize: px(11.5) }}
+                        className={`doc-print-content-scope w-full bg-white text-black flex-1 flex flex-col ${
+                          lightReset ? 'doc-print-light-reset' : ''
+                        }`}
+                      >
+                        <div className="w-full">
+                          {slice.headerIndices.map((sIdx) => (
+                            <React.Fragment key={`h-${sIdx}`}>
+                              {modularSpec.renderSection(sIdx, {
+                                ...renderCtx,
+                                pageIndex: pageIdx,
+                                totalPages: modularPages.length,
+                              })}
+                            </React.Fragment>
+                          ))}
+                          {slice.topIndices.map((sIdx) => (
+                            <React.Fragment key={`t-${sIdx}`}>
+                              {modularSpec.renderSection(sIdx, {
+                                ...renderCtx,
+                                isRepeatedTop: pageIdx > 0,
+                                pageIndex: pageIdx,
+                                totalPages: modularPages.length,
+                              })}
+                            </React.Fragment>
+                          ))}
+                          {slice.bodyPlacements.map((pl, pIdx) => (
+                            <React.Fragment key={`b-${pl.sectionIndex}-${pIdx}`}>
+                              {modularSpec.renderSection(pl.sectionIndex, {
+                                ...renderCtx,
+                                rowIndices: pl.rowIndices,
+                                isTableContinuation: pl.isTableContinuation,
+                                pageIndex: pageIdx,
+                                totalPages: modularPages.length,
+                              })}
+                            </React.Fragment>
+                          ))}
+                          {!modularSpec.repeatBottomOnAllPages &&
+                            slice.bottomIndices.map((sIdx) => (
+                              <React.Fragment key={`btm-${sIdx}`}>
+                                {modularSpec.renderSection(sIdx, {
+                                  ...renderCtx,
+                                  pageIndex: pageIdx,
+                                  totalPages: modularPages.length,
+                                })}
+                              </React.Fragment>
+                            ))}
+                        </div>
+
+                        {((modularSpec.repeatBottomOnAllPages && slice.bottomIndices.length > 0) ||
+                          slice.footerIndices.length > 0) && (
+                          <div className="mt-auto pt-2 w-full">
+                            {modularSpec.repeatBottomOnAllPages &&
+                              slice.bottomIndices.map((sIdx) => (
+                                <React.Fragment key={`btm-rep-${sIdx}`}>
+                                  {modularSpec.renderSection(sIdx, {
+                                    ...renderCtx,
+                                    pageIndex: pageIdx,
+                                    totalPages: modularPages.length,
+                                  })}
+                                </React.Fragment>
+                              ))}
+                            {slice.footerIndices.map((sIdx) => (
+                              <React.Fragment key={`f-${sIdx}`}>
+                                {modularSpec.renderSection(sIdx, {
+                                  ...renderCtx,
+                                  pageIndex: pageIdx,
+                                  totalPages: modularPages.length,
+                                })}
+                              </React.Fragment>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      {modularPages.length > 1 && config.showPageNumbers && (
+                        <div
+                          style={{ fontFamily: fontCssStack, fontSize: px(10) }}
+                          className="doc-frame-page-footer mt-3 pt-1.5 border-t border-slate-300 flex items-center justify-between text-slate-700"
+                        >
+                          <span className="truncate pr-4">{documentTitle}</span>
+                          <span className="font-semibold tabular-nums shrink-0">
+                            পৃষ্ঠা {toBnDigits(pageIdx + 1)} / {toBnDigits(modularPages.length)}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))
+              : isBlocksMode
               ? blockPages.map((blockIndices, pageIdx) => (
                   <div
                     key={pageIdx}

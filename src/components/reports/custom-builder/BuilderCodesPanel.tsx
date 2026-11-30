@@ -10,6 +10,7 @@ interface BuilderCodesPanelProps {
   docContext: ReportContextTokens;
   sampleRowTokens: Record<string, string>;
   lastFocusTarget: LastFocusTarget | null;
+  customTargetLabel?: string | null;
   onCopyCode: (codeKey: string) => void;
   onInsertCode: (codeKey: string) => void;
 }
@@ -24,6 +25,7 @@ export const BuilderCodesPanel: React.FC<BuilderCodesPanelProps> = ({
   docContext,
   sampleRowTokens,
   lastFocusTarget,
+  customTargetLabel,
   onCopyCode,
   onInsertCode,
 }) => {
@@ -35,16 +37,18 @@ export const BuilderCodesPanel: React.FC<BuilderCodesPanelProps> = ({
     return '—';
   };
 
+  const resolvedTargetText =
+    customTargetLabel ||
+    (lastFocusTarget
+      ? TARGET_LABEL[lastFocusTarget.kind]
+      : 'এখনও কোনো ঘর নির্বাচিত নেই — তখন কপি হবে');
+
   return (
     <div className="space-y-4">
       <p className="text-xs text-theme-text-secondary bg-theme-surface-subtle border border-theme-border rounded-[12px] px-3 py-2.5 leading-relaxed">
         যেকোনো ঘরে <strong className="text-theme-text-primary">{'{{কোড}}'}</strong>{' '}
         লিখলে রিপোর্টে আসল তথ্য বসবে। &quot;যোগ&quot; চাপলে শেষবার লেখা ঘরে (
-        <span className="font-medium text-theme-primary">
-          {lastFocusTarget
-            ? TARGET_LABEL[lastFocusTarget.kind]
-            : 'এখনও কোনো ঘর নির্বাচিত নেই — তখন কপি হবে'}
-        </span>
+        <span className="font-medium text-theme-primary">{resolvedTargetText}</span>
         ) বসবে।
       </p>
 

@@ -2,13 +2,15 @@ export type ReportSectionId =
   | 'monthly-attendance'
   | 'batch-trainees'
   | 'trade-attendance-sheet'
-  | 'custom-builder';
+  | 'custom-builder'
+  | 'custom-builder-v2';
 
 export const REPORT_SECTION_IDS: ReportSectionId[] = [
   'monthly-attendance',
   'batch-trainees',
   'trade-attendance-sheet',
   'custom-builder',
+  'custom-builder-v2',
 ];
 
 export type ReportGroupId = 'reports' | 'forms';
@@ -44,6 +46,12 @@ export const REPORT_SECTIONS: ReportSectionMeta[] = [
     group: 'forms',
     title: 'কাস্টম রিপোর্ট বিল্ডার',
     subtitle: 'সরকারি প্রস্তাব, কলাম ও স্বাক্ষর নিজের মতো সাজিয়ে টেমপ্লেট সেভ করুন',
+  },
+  {
+    id: 'custom-builder-v2',
+    group: 'forms',
+    title: 'মডুলার রিপোর্ট বিল্ডার (নতুন)',
+    subtitle: 'ইচ্ছামতো সেকশন, ১–৬ কলাম গ্রিড, টেবিল ও চার্ট দিয়ে সম্পূর্ণ কাস্টম রিপোর্ট',
   },
 ];
 

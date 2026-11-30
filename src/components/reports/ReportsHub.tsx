@@ -4,10 +4,11 @@ import {
   Users,
   CalendarDays,
   ChevronRight,
+  LayoutGrid,
   LayoutTemplate,
   Star,
 } from 'lucide-react';
-import type { ReportTemplate } from '../../types';
+import type { ModularReportTemplate, ReportTemplate } from '../../types';
 import { toBn } from '../../lib/dateUtils';
 import { ReportSectionId } from './types';
 
@@ -20,9 +21,13 @@ interface ReportsHubProps {
   totalTrades: number;
   currentMonthLabel: string;
   savedTemplates: ReportTemplate[];
+  savedModularTemplates?: ModularReportTemplate[];
   loadingTemplates: boolean;
   onSelectSection: (id: ReportSectionId) => void;
-  onSelectSavedTemplate: (templateId: string) => void;
+  onSelectSavedTemplate: (
+    templateId: string,
+    sectionId?: 'custom-builder' | 'custom-builder-v2'
+  ) => void;
 }
 
 interface HubRowProps {
@@ -110,6 +115,7 @@ export const ReportsHub: React.FC<ReportsHubProps> = ({
   totalTrades,
   currentMonthLabel,
   savedTemplates,
+  savedModularTemplates = [],
   loadingTemplates,
   onSelectSection,
   onSelectSavedTemplate,
@@ -117,7 +123,12 @@ export const ReportsHub: React.FC<ReportsHubProps> = ({
   const isRowSelected = (id: ReportSectionId) =>
     highlightSelection &&
     activeSection === id &&
-    !(id === 'custom-builder' && Boolean(activeTemplateId));
+    !(
+      (id === 'custom-builder' || id === 'custom-builder-v2') &&
+      Boolean(activeTemplateId)
+    );
+
+  const totalSavedCount = savedTemplates.length + savedModularTemplates.length;
 
   return (
     <div className="space-y-5">
@@ -185,6 +196,15 @@ export const ReportsHub: React.FC<ReportsHubProps> = ({
             isSelected={isRowSelected('custom-builder')}
             onSelect={onSelectSection}
           />
+          <HubRow
+            id="custom-builder-v2"
+            icon={<LayoutGrid size={17} />}
+            title="মডুলার রিপোর্ট বিল্ডার (নতুন)"
+            status="Header/Top/Body/Bottom/Footer, ১–৬ কলাম, টেবিল ও চার্ট"
+            chip={{ label: 'মডুলার', tone: 'primary' }}
+            isSelected={isRowSelected('custom-builder-v2')}
+            onSelect={onSelectSection}
+          />
         </div>
       </section>
 
@@ -198,7 +218,7 @@ export const ReportsHub: React.FC<ReportsHubProps> = ({
             সংরক্ষিত কাস্টম টেমপ্লেট
           </h2>
           <span className="text-[11px] font-medium text-theme-text-muted tabular-nums">
-            {loadingTemplates ? 'লোড হচ্ছে...' : `${toBn(savedTemplates.length)} টি`}
+            {loadingTemplates ? 'লোড হচ্ছে...' : `${toBn(totalSavedCount)} টি`}
           </span>
         </div>
 
@@ -207,71 +227,126 @@ export const ReportsHub: React.FC<ReportsHubProps> = ({
             <div className="px-4 py-3.5 text-xs text-theme-text-secondary">
               সংরক্ষিত টেমপ্লেট লোড হচ্ছে...
             </div>
-          ) : savedTemplates.length === 0 ? (
+          ) : totalSavedCount === 0 ? (
             <button
               type="button"
               onClick={() => onSelectSection('custom-builder')}
               className="w-full min-h-[54px] px-4 py-3 text-left text-xs text-theme-text-secondary hover:bg-theme-surface-hover transition-colors cursor-pointer"
             >
-              এখনও কোনো টেমপ্লেট সংরক্ষিত হয়নি। &quot;কাস্টম রিপোর্ট বিল্ডার&quot; থেকে তৈরি করে সেভ করুন।
+              এখনও কোনো টেমপ্লেট সংরক্ষিত হয়নি। বিল্ডার থেকে তৈরি করে সেভ করুন।
             </button>
           ) : (
-            savedTemplates.map((tpl) => {
-              const selected =
-                highlightSelection &&
-                activeSection === 'custom-builder' &&
-                activeTemplateId === tpl.id;
-              const orientBn =
-                tpl.page?.orientation === 'landscape' ? 'ল্যান্ডস্কেপ' : 'পোর্ট্রেট';
-              const srcBn =
-                tpl.dataSource === 'attendance-summary'
-                  ? 'হাজিরা সারসংক্ষেপ'
-                  : 'প্রশিক্ষণার্থী তালিকা';
-              return (
-                <button
-                  key={tpl.id}
-                  type="button"
-                  onClick={() => onSelectSavedTemplate(tpl.id)}
-                  aria-current={selected ? 'page' : undefined}
-                  className={`w-full min-h-[56px] px-4 py-3 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-theme-primary ${
-                    selected
-                      ? 'bg-theme-primary-soft/55'
-                      : 'bg-theme-surface hover:bg-theme-surface-hover'
-                  }`}
-                >
-                  <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <span
-                      className={`w-9 h-9 rounded-[10px] border flex items-center justify-center shrink-0 ${
-                        selected
-                          ? 'bg-theme-primary text-theme-primary-fg border-theme-primary'
-                          : 'bg-theme-surface-subtle text-theme-primary border-theme-border'
-                      }`}
-                    >
-                      <Star size={16} className={selected ? 'fill-current' : ''} />
-                    </span>
+            <>
+              {savedModularTemplates.map((tpl) => {
+                const selected =
+                  highlightSelection &&
+                  activeSection === 'custom-builder-v2' &&
+                  activeTemplateId === tpl.id;
+                const orientBn =
+                  tpl.page?.orientation === 'landscape' ? 'ল্যান্ডস্কেপ' : 'পোর্ট্রেট';
+                return (
+                  <button
+                    key={tpl.id}
+                    type="button"
+                    onClick={() => onSelectSavedTemplate(tpl.id, 'custom-builder-v2')}
+                    aria-current={selected ? 'page' : undefined}
+                    className={`w-full min-h-[56px] px-4 py-3 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-theme-primary ${
+                      selected
+                        ? 'bg-theme-primary-soft/55'
+                        : 'bg-theme-surface hover:bg-theme-surface-hover'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                      <span
+                        className={`w-9 h-9 rounded-[10px] border flex items-center justify-center shrink-0 ${
+                          selected
+                            ? 'bg-theme-primary text-theme-primary-fg border-theme-primary'
+                            : 'bg-theme-surface-subtle text-theme-primary border-theme-border'
+                        }`}
+                      >
+                        <LayoutGrid size={16} />
+                      </span>
 
-                    <div className="min-w-0 flex-1">
-                      <div className="text-sm font-medium text-theme-text-primary leading-snug break-words">
-                        {tpl.name}
-                      </div>
-                      <div className="text-xs text-theme-text-secondary leading-snug break-words mt-0.5 tabular-nums">
-                        {srcBn} · {toBn(tpl.columns?.length || 0)} কলাম · {orientBn}
+                      <div className="min-w-0 flex-1">
+                        <div className="text-sm font-medium text-theme-text-primary leading-snug break-words">
+                          {tpl.name}
+                        </div>
+                        <div className="text-xs text-theme-text-secondary leading-snug break-words mt-0.5 tabular-nums">
+                          মডুলার · {toBn(tpl.sections?.length || 0)} সেকশন · {orientBn}
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium leading-snug border whitespace-nowrap bg-theme-surface-subtle text-theme-text-secondary border-theme-border">
-                      ব্যবহার করুন
-                    </span>
-                    <ChevronRight
-                      size={17}
-                      className={selected ? 'text-theme-primary' : 'text-theme-text-muted'}
-                    />
-                  </div>
-                </button>
-              );
-            })
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium leading-snug border whitespace-nowrap bg-theme-primary-soft text-theme-primary border-theme-primary/25">
+                        মডুলার
+                      </span>
+                      <ChevronRight
+                        size={17}
+                        className={selected ? 'text-theme-primary' : 'text-theme-text-muted'}
+                      />
+                    </div>
+                  </button>
+                );
+              })}
+
+              {savedTemplates.map((tpl) => {
+                const selected =
+                  highlightSelection &&
+                  activeSection === 'custom-builder' &&
+                  activeTemplateId === tpl.id;
+                const orientBn =
+                  tpl.page?.orientation === 'landscape' ? 'ল্যান্ডস্কেপ' : 'পোর্ট্রেট';
+                const srcBn =
+                  tpl.dataSource === 'attendance-summary'
+                    ? 'হাজিরা সারসংক্ষেপ'
+                    : 'প্রশিক্ষণার্থী তালিকা';
+                return (
+                  <button
+                    key={tpl.id}
+                    type="button"
+                    onClick={() => onSelectSavedTemplate(tpl.id, 'custom-builder')}
+                    aria-current={selected ? 'page' : undefined}
+                    className={`w-full min-h-[56px] px-4 py-3 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-theme-primary ${
+                      selected
+                        ? 'bg-theme-primary-soft/55'
+                        : 'bg-theme-surface hover:bg-theme-surface-hover'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                      <span
+                        className={`w-9 h-9 rounded-[10px] border flex items-center justify-center shrink-0 ${
+                          selected
+                            ? 'bg-theme-primary text-theme-primary-fg border-theme-primary'
+                            : 'bg-theme-surface-subtle text-theme-primary border-theme-border'
+                        }`}
+                      >
+                        <Star size={16} className={selected ? 'fill-current' : ''} />
+                      </span>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="text-sm font-medium text-theme-text-primary leading-snug break-words">
+                          {tpl.name}
+                        </div>
+                        <div className="text-xs text-theme-text-secondary leading-snug break-words mt-0.5 tabular-nums">
+                          {srcBn} · {toBn(tpl.columns?.length || 0)} কলাম · {orientBn}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium leading-snug border whitespace-nowrap bg-theme-surface-subtle text-theme-text-secondary border-theme-border">
+                        ব্যবহার করুন
+                      </span>
+                      <ChevronRight
+                        size={17}
+                        className={selected ? 'text-theme-primary' : 'text-theme-text-muted'}
+                      />
+                    </div>
+                  </button>
+                );
+              })}
+            </>
           )}
         </div>
       </section>

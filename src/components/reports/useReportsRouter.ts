@@ -46,15 +46,20 @@ export function useReportsRouter() {
 
   const rawSection = parseHashSection(location.hash);
   const activeTemplateId =
-    rawSection === 'custom-builder' ? parseTemplateParam(location.search) : null;
+    rawSection === 'custom-builder' || rawSection === 'custom-builder-v2'
+      ? parseTemplateParam(location.search)
+      : null;
 
   const effectiveSection: ReportSectionId | null =
     rawSection ?? (isDesktopSplit ? 'monthly-attendance' : null);
 
   const openSection = useCallback(
     (sectionId: ReportSectionId, templateId?: string | null) => {
-      if (sectionId === 'custom-builder' && templateId) {
-        navigate(`/reports?tpl=${encodeURIComponent(templateId)}#custom-builder`);
+      if (
+        (sectionId === 'custom-builder' || sectionId === 'custom-builder-v2') &&
+        templateId
+      ) {
+        navigate(`/reports?tpl=${encodeURIComponent(templateId)}#${sectionId}`);
         return;
       }
       navigate(`/reports#${sectionId}`);
@@ -63,10 +68,10 @@ export function useReportsRouter() {
   );
 
   const setTemplateQuery = useCallback(
-    (templateId: string | null) => {
+    (templateId: string | null, sectionId: ReportSectionId = 'custom-builder') => {
       const targetUrl = templateId
-        ? `/reports?tpl=${encodeURIComponent(templateId)}#custom-builder`
-        : '/reports#custom-builder';
+        ? `/reports?tpl=${encodeURIComponent(templateId)}#${sectionId}`
+        : `/reports#${sectionId}`;
       navigate(targetUrl, { replace: true });
     },
     [navigate]

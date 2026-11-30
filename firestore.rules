@@ -515,5 +515,105 @@ service cloud.firestore {
                        isValidId(templateId) &&
                        (isCourseDirector() || isFMA() || (isActiveMember() && resource.data.createdBy == request.auth.uid));
     }
+
+    // --- 16. Modular Section-Based Custom Report Builder Templates ---
+    function isValidModularTableConfig(tc) {
+      return tc is map &&
+             tc.keys().hasAll([
+               'columns',
+               'showHeader',
+               'stripedRows',
+               'headerBgHex',
+               'borderStyle',
+               'cellPadding',
+               'emptyMessage'
+             ]) &&
+             tc.keys().hasOnly([
+               'columns',
+               'showHeader',
+               'stripedRows',
+               'headerBgHex',
+               'borderStyle',
+               'cellPadding',
+               'emptyMessage'
+             ]) &&
+             tc.columns is list &&
+             tc.columns.size() >= 1 && tc.columns.size() <= 20 &&
+             tc.columns[0] is map &&
+             tc.showHeader is bool &&
+             tc.stripedRows is bool &&
+             tc.headerBgHex is string && tc.headerBgHex.size() <= 20 &&
+             tc.borderStyle in ['full', 'horizontal', 'minimal'] &&
+             tc.cellPadding in ['compact', 'normal', 'relaxed'] &&
+             tc.emptyMessage is string && tc.emptyMessage.size() <= 250;
+    }
+
+    function isValidModularReportTemplate(data) {
+      return data is map &&
+             data.keys().hasAll([
+               'id',
+               'name',
+               'dataSource',
+               'repeatTopOnAllPages',
+               'sections',
+               'tableConfig',
+               'page',
+               'useBengaliDigits',
+               'createdBy',
+               'createdAt'
+             ]) &&
+             data.keys().hasOnly([
+               'id',
+               'name',
+               'dataSource',
+               'repeatTopOnAllPages',
+               'repeatBottomOnAllPages',
+               'reportDate',
+               'sections',
+               'tableConfig',
+               'page',
+               'useBengaliDigits',
+               'createdBy',
+               'createdAt',
+               'updatedAt'
+             ]) &&
+             isValidId(data.id) &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 160 &&
+             data.dataSource in ['trainees', 'attendance-summary'] &&
+             data.repeatTopOnAllPages is bool &&
+             (!('repeatBottomOnAllPages' in data) || data.repeatBottomOnAllPages is bool) &&
+             (!('reportDate' in data) || (data.reportDate is string && data.reportDate.size() == 10 && data.reportDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'))) &&
+             data.sections is list &&
+             data.sections.size() >= 1 && data.sections.size() <= 25 &&
+             data.sections[0] is map &&
+             data.sections[0].type in ['header', 'top', 'body', 'bottom', 'footer'] &&
+             isValidModularTableConfig(data.tableConfig) &&
+             isValidReportTemplatePage(data.page) &&
+             data.useBengaliDigits is bool &&
+             data.createdBy is string && data.createdBy.size() > 0 && data.createdBy.size() <= 128 &&
+             (data.createdAt is int || data.createdAt is float) &&
+             (!('updatedAt' in data) || (data.updatedAt is int || data.updatedAt is float));
+    }
+
+    match /modular_report_templates/{templateId} {
+      allow get: if canRead() && isValidId(templateId);
+      allow list: if canRead();
+      allow create: if isSignedIn() &&
+                       isValidId(templateId) &&
+                       isValidModularReportTemplate(request.resource.data) &&
+                       request.resource.data.id == templateId &&
+                       request.resource.data.createdBy == request.auth.uid &&
+                       (isCourseDirector() || isFMA() || isActiveMember());
+      allow update: if isSignedIn() &&
+                       isValidId(templateId) &&
+                       isValidModularReportTemplate(request.resource.data) &&
+                       request.resource.data.id == templateId &&
+                       request.resource.data.createdBy == resource.data.createdBy &&
+                       request.resource.data.createdAt == resource.data.createdAt &&
+                       (isCourseDirector() || isFMA() || (isActiveMember() && resource.data.createdBy == request.auth.uid));
+      allow delete: if isSignedIn() &&
+                       isValidId(templateId) &&
+                       (isCourseDirector() || isFMA() || (isActiveMember() && resource.data.createdBy == request.auth.uid));
+    }
   }
 }

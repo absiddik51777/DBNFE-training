@@ -4,6 +4,7 @@ import type {
   AttendanceRecord,
   Batch,
   Institute,
+  ModularReportTemplate,
   ReportTemplate,
   Trade,
   Trainee,
@@ -19,6 +20,7 @@ import { MonthlyAttendanceReport } from '../components/reports/sections/MonthlyA
 import { BatchTraineesReport } from '../components/reports/sections/BatchTraineesReport';
 import { TradeAttendanceSheetForm } from '../components/reports/sections/TradeAttendanceSheetForm';
 import { CustomReportBuilder } from '../components/reports/custom-builder/CustomReportBuilder';
+import { ModularReportBuilder } from '../components/reports/modular-builder/ModularReportBuilder';
 
 const Reports: React.FC = () => {
   const { userProfile } = useAuth();
@@ -41,7 +43,9 @@ const Reports: React.FC = () => {
   const [trainees, setTrainees] = useState<Trainee[]>([]);
   const [attendance, setAttendance] = useState<AttendanceRecord[]>([]);
   const [savedTemplates, setSavedTemplates] = useState<ReportTemplate[]>([]);
+  const [savedModularTemplates, setSavedModularTemplates] = useState<ModularReportTemplate[]>([]);
   const [loadingTemplates, setLoadingTemplates] = useState(true);
+  const [loadingModularTemplates, setLoadingModularTemplates] = useState(true);
   const [loading, setLoading] = useState(true);
 
   const [toast, setToast] = useState<ReportsToast | null>(null);
@@ -123,6 +127,31 @@ const Reports: React.FC = () => {
         if (!active) return;
         console.warn('Failed to subscribe report_templates:', err);
         setLoadingTemplates(false);
+      }
+    );
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const unsubscribe = dataService.subscribeCollection<ModularReportTemplate>(
+      'modular_report_templates',
+      (items) => {
+        if (!active) return;
+        const sorted = [...items].sort(
+          (a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0)
+        );
+        setSavedModularTemplates(sorted);
+        setLoadingModularTemplates(false);
+      },
+      (err) => {
+        if (!active) return;
+        console.warn('Failed to subscribe modular_report_templates:', err);
+        setLoadingModularTemplates(false);
       }
     );
 
@@ -220,8 +249,29 @@ const Reports: React.FC = () => {
             canExport={canExport}
             externalTemplates={savedTemplates}
             loadingExternalTemplates={loadingTemplates}
-            requestedTemplateId={activeTemplateId}
-            onSyncTemplateId={setTemplateQuery}
+            requestedTemplateId={
+              activeSection === 'custom-builder' ? activeTemplateId : null
+            }
+            onSyncTemplateId={(tplId) => setTemplateQuery(tplId, 'custom-builder')}
+            onNotify={showToast}
+          />
+        );
+      case 'custom-builder-v2':
+        return (
+          <ModularReportBuilder
+            userProfile={userProfile}
+            institutes={institutes}
+            trades={trades}
+            batches={batches}
+            trainees={trainees}
+            attendance={attendance}
+            canExport={canExport}
+            externalTemplates={savedModularTemplates}
+            loadingExternalTemplates={loadingModularTemplates}
+            requestedTemplateId={
+              activeSection === 'custom-builder-v2' ? activeTemplateId : null
+            }
+            onSyncTemplateId={(tplId) => setTemplateQuery(tplId, 'custom-builder-v2')}
             onNotify={showToast}
           />
         );
@@ -305,9 +355,12 @@ const Reports: React.FC = () => {
               totalTrades={hubCounts.tradesCount}
               currentMonthLabel={currentMonthLabel}
               savedTemplates={savedTemplates}
-              loadingTemplates={loadingTemplates}
+              savedModularTemplates={savedModularTemplates}
+              loadingTemplates={loadingTemplates || loadingModularTemplates}
               onSelectSection={(id) => openSection(id)}
-              onSelectSavedTemplate={(tplId) => openSection('custom-builder', tplId)}
+              onSelectSavedTemplate={(tplId, sectionId) =>
+                openSection(sectionId || 'custom-builder', tplId)
+              }
             />
           </nav>
         )}
