@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, Plus, X } from 'lucide-react';
 import type { ReportFieldKey, ReportTemplateColumn } from '../../../types';
-import { toBn } from '../../../lib/dateUtils';
+import { toBn, toEnDigits } from '../../../lib/dateUtils';
 import {
   FIELD_CATALOG,
   FIELD_GROUPS_ORDER,
@@ -17,6 +17,81 @@ interface BuilderColumnsEditorProps {
 }
 
 const MAX_COLUMNS = 20;
+
+interface WidthWeightInputProps {
+  id: string;
+  value: number;
+  onChangeWeight: (next: number) => void;
+}
+
+const WidthWeightInput: React.FC<WidthWeightInputProps> = ({
+  id,
+  value,
+  onChangeWeight,
+}) => {
+  const [text, setText] = useState<string>(() => String(value ?? 10));
+  const [focused, setFocused] = useState(false);
+
+  useEffect(() => {
+    if (!focused) {
+      setText(String(value ?? 10));
+    }
+  }, [value, focused]);
+
+  const commitText = (raw: string) => {
+    const normalized = toEnDigits(raw).trim();
+    if (!normalized) {
+      const fallback = value >= 1 ? value : 10;
+      setText(String(fallback));
+      onChangeWeight(fallback);
+      return;
+    }
+    const parsed = parseFloat(normalized);
+    if (!Number.isFinite(parsed) || parsed < 1) {
+      const clamped = 1;
+      setText('1');
+      onChangeWeight(clamped);
+      return;
+    }
+    const clamped = Math.min(1000, Number(parsed.toFixed(2)));
+    setText(String(clamped));
+    onChangeWeight(clamped);
+  };
+
+  return (
+    <input
+      id={id}
+      type="text"
+      inputMode="decimal"
+      value={text}
+      onFocus={(e) => {
+        setFocused(true);
+        e.target.select();
+      }}
+      onChange={(e) => {
+        const raw = e.target.value;
+        // Allow empty while typing, plus English/Bengali digits and at most one decimal dot
+        const cleaned = toEnDigits(raw).replace(/[^0-9.]/g, '');
+        const firstDot = cleaned.indexOf('.');
+        const singleDot =
+          firstDot === -1
+            ? cleaned
+            : `${cleaned.slice(0, firstDot + 1)}${cleaned.slice(firstDot + 1).replace(/\./g, '')}`;
+        setText(singleDot);
+        const parsed = parseFloat(singleDot);
+        if (Number.isFinite(parsed) && parsed >= 1) {
+          onChangeWeight(Math.min(1000, parsed));
+        }
+      }}
+      onBlur={() => {
+        setFocused(false);
+        commitText(text);
+      }}
+      placeholder="১০"
+      className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-theme-surface border border-theme-border text-sm text-theme-text-primary tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-theme-primary"
+    />
+  );
+};
 
 export const BuilderColumnsEditor: React.FC<BuilderColumnsEditorProps> = ({
   columns,
@@ -206,18 +281,12 @@ export const BuilderColumnsEditor: React.FC<BuilderColumnsEditorProps> = ({
                 >
                   প্রস্থ (আপেক্ষিক)
                 </label>
-                <input
+                <WidthWeightInput
                   id={`crb-col-weight-${col.id}`}
-                  type="number"
-                  min={3}
-                  max={60}
                   value={col.widthWeight}
-                  onChange={(e) =>
-                    updateColumn(col.id, {
-                      widthWeight: Math.min(100, Math.max(3, Number(e.target.value) || 10)),
-                    })
+                  onChangeWeight={(nextWeight) =>
+                    updateColumn(col.id, { widthWeight: nextWeight })
                   }
-                  className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-theme-surface border border-theme-border text-sm text-theme-text-primary tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-theme-primary"
                 />
               </div>
 

@@ -817,7 +817,7 @@ export const DEFAULT_OFFICIAL_HEADING = {
     'কার্যকর সাক্ষরতা ও ব্যবহারিক কর্মদক্ষতা প্রশিক্ষণ প্রাক বৃত্তিমূলক পর্যায়',
   reportTitle: 'প্রশিক্ষণ সমাপ্তির সনদ প্রদানের প্রস্তাব',
   showMemo: true,
-  memoNumber: '৩৮.০১.৬১০০.০০১.{{batch}}/২৬',
+  memoNumber: '৩৮.০২.৬১০০.০০০.০০০.৯৯.০০০০.০০-০০০',
   showMetaLine: true,
 };
 
@@ -855,7 +855,7 @@ export const BUILDER_PRESETS: readonly BuilderPresetMeta[] = [
         ...DEFAULT_OFFICIAL_HEADING,
         reportTitle: 'প্রশিক্ষণ সমাপ্তির সনদ প্রদানের প্রস্তাব',
         showMemo: true,
-        memoNumber: '৩৮.০১.৬১০০.০০১.{{batch}}/২৬',
+        memoNumber: '৩৮.০২.৬১০০.০০০.০০০.৯৯.০০০০.০০-০০০',
         showMetaLine: true,
       },
       columns: [
@@ -998,7 +998,7 @@ export function sanitizeReportTemplateForSave(
       label: (c.label || `কলাম ${idx + 1}`).slice(0, 120),
       field: c.field || 'blank',
       ...(c.field === 'custom' ? { text: (c.text || '').slice(0, 200) } : {}),
-      widthWeight: Math.min(100, Math.max(1, Math.round(Number(c.widthWeight) || 10))),
+      widthWeight: Math.min(1000, Math.max(1, Number(c.widthWeight) || 10)),
       align: c.align === 'center' || c.align === 'right' ? c.align : 'left',
     }));
 
@@ -1051,6 +1051,11 @@ export function sanitizeReportTemplateForSave(
   const safeLeftLogo = sanitizeLogoUrl(template.heading?.leftLogoUrl);
   const safeRightLogo = sanitizeLogoUrl(template.heading?.rightLogoUrl);
   const hasAnyLogo = Boolean(safeLeftLogo || safeRightLogo);
+  const rawReportDate =
+    typeof template.heading?.reportDate === 'string'
+      ? template.heading.reportDate.trim()
+      : '';
+  const safeReportDate = /^\d{4}-\d{2}-\d{2}$/.test(rawReportDate) ? rawReportDate : '';
 
   return {
     id: opts.id.slice(0, 128),
@@ -1065,6 +1070,7 @@ export function sanitizeReportTemplateForSave(
       showMemo: Boolean(template.heading?.showMemo),
       memoNumber: (template.heading?.memoNumber || '').slice(0, 200),
       showMetaLine: Boolean(template.heading?.showMetaLine),
+      ...(safeReportDate ? { reportDate: safeReportDate } : {}),
       ...(safeLeftLogo ? { leftLogoUrl: safeLeftLogo } : {}),
       ...(safeRightLogo ? { rightLogoUrl: safeRightLogo } : {}),
       ...(hasAnyLogo ? { logoSizePx: clampReportLogoSize(template.heading?.logoSizePx) } : {}),

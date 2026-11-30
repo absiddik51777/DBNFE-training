@@ -362,6 +362,11 @@
             "showMemo": { "type": "boolean" },
             "memoNumber": { "type": "string", "maxLength": 200 },
             "showMetaLine": { "type": "boolean" },
+            "reportDate": {
+              "type": "string",
+              "maxLength": 10,
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
             "leftLogoUrl": { "type": "string", "maxLength": 160000 },
             "rightLogoUrl": { "type": "string", "maxLength": 160000 },
             "logoSizePx": { "type": "number" }

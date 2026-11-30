@@ -228,6 +228,9 @@ function normalizeDoc<T extends { id: string }>(col: string, data: any, docId: s
       showMemo: Boolean(rawHeading.showMemo),
       memoNumber: typeof rawHeading.memoNumber === 'string' ? rawHeading.memoNumber : '',
       showMetaLine: rawHeading.showMetaLine !== false,
+      ...(typeof rawHeading.reportDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(rawHeading.reportDate.trim())
+        ? { reportDate: rawHeading.reportDate.trim() }
+        : {}),
       ...(typeof rawHeading.leftLogoUrl === 'string' && rawHeading.leftLogoUrl.trim()
         ? { leftLogoUrl: rawHeading.leftLogoUrl.trim() }
         : {}),

@@ -434,6 +434,7 @@ export interface ReportTemplate {
     showMemo: boolean;
     memoNumber: string;
     showMetaLine: boolean;
+    reportDate?: string;
     leftLogoUrl?: string;
     rightLogoUrl?: string;
     logoSizePx?: number;

@@ -1,5 +1,6 @@
 import React from 'react';
 import type { ReportTemplate } from '../../../types';
+import { formatOfficialDualBengaliDate } from '../../../lib/dateUtils';
 import { HEADER_QUICK_TOKENS, LastFocusTarget } from './fieldCatalog';
 import { CodeAutocompleteField } from './CodeAutocompleteField';
 import { ReportLogoControls } from '../ReportLogoControls';
@@ -28,6 +29,16 @@ export const BuilderHeadingEditor: React.FC<BuilderHeadingEditorProps> = ({
   const appendToken = (key: 'reportTitle' | 'memoNumber', tokenKey: string) => {
     updateField(key, `${heading[key] || ''}{{${tokenKey}}}`);
   };
+
+  const now = new Date();
+  const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
+    now.getDate()
+  ).padStart(2, '0')}`;
+  const effectiveDate =
+    heading.reportDate && /^\d{4}-\d{2}-\d{2}$/.test(heading.reportDate)
+      ? heading.reportDate
+      : todayIso;
+  const dualPreview = formatOfficialDualBengaliDate(effectiveDate);
 
   return (
     <div className="space-y-3">
@@ -179,7 +190,7 @@ export const BuilderHeadingEditor: React.FC<BuilderHeadingEditorProps> = ({
                 value={heading.memoNumber}
                 onFocus={() => onFocusTarget?.({ kind: 'heading', key: 'memoNumber' })}
                 onChangeValue={(val) => updateField('memoNumber', val)}
-                placeholder="৩৮.০১.৬১০০.০০১.{{batch}}/২৬"
+                placeholder="৩৮.০২.৬১০০.০০০.০০০.৯৯.০০০০.০০-০০০"
                 scope="document"
                 className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-theme-surface-subtle border border-theme-border text-sm text-theme-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-theme-primary"
               />
@@ -199,9 +210,42 @@ export const BuilderHeadingEditor: React.FC<BuilderHeadingEditorProps> = ({
           )}
         </div>
 
+        <div className="py-2 space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <label
+              htmlFor="crb-h-date"
+              className="block text-xs text-theme-text-secondary"
+            >
+              তারিখ পরিবর্তন
+            </label>
+            {heading.reportDate && (
+              <button
+                type="button"
+                onClick={() => updateField('reportDate', '')}
+                className="text-[11px] font-medium text-theme-primary hover:underline cursor-pointer"
+              >
+                আজকের তারিখ
+              </button>
+            )}
+          </div>
+          <input
+            id="crb-h-date"
+            type="date"
+            value={effectiveDate}
+            onChange={(e) => {
+              const val = e.target.value;
+              updateField('reportDate', !val || val === todayIso ? '' : val);
+            }}
+            className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-theme-surface-subtle border border-theme-border text-sm text-theme-text-primary tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-theme-primary"
+          />
+          <p className="text-[11px] text-theme-text-muted leading-snug">
+            {dualPreview.banglaDateLine} · {dualPreview.gregorianDateLine}
+          </p>
+        </div>
+
         <label className="min-h-[44px] py-1.5 flex items-center justify-between gap-3 cursor-pointer select-none">
           <span className="text-sm text-theme-text-primary">
-            প্রতিষ্ঠান · ট্রেড · ব্যাচ লাইন
+            প্রতিষ্ঠান · ট্রেড লাইন
           </span>
           <input
             type="checkbox"

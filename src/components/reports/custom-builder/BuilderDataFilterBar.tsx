@@ -22,6 +22,9 @@ interface BuilderDataFilterBarProps {
   selectedMonth: number;
   onChangeYear: (val: number) => void;
   onChangeMonth: (val: number) => void;
+  reportDate: string;
+  todayIso: string;
+  onChangeReportDate: (val: string) => void;
   rowCount: number;
   onResetFilters: () => void;
 }
@@ -44,6 +47,9 @@ export const BuilderDataFilterBar: React.FC<BuilderDataFilterBarProps> = ({
   selectedMonth,
   onChangeYear,
   onChangeMonth,
+  reportDate,
+  todayIso,
+  onChangeReportDate,
   rowCount,
   onResetFilters,
 }) => {
@@ -199,53 +205,85 @@ export const BuilderDataFilterBar: React.FC<BuilderDataFilterBarProps> = ({
         </div>
       </div>
 
-      {showMonthFilter && (
-        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-theme-border">
-          <span className="text-xs font-medium text-theme-text-secondary">
-            হাজিরার মাস:
-          </span>
-          <button
-            type="button"
-            onClick={handlePrevMonth}
-            aria-label="আগের মাস"
-            className="min-h-[40px] min-w-[40px] rounded-xl border border-theme-border bg-theme-surface-subtle hover:bg-theme-surface-hover text-theme-text-primary inline-flex items-center justify-center transition cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-theme-primary"
+      <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-theme-border">
+        {showMonthFilter ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-medium text-theme-text-secondary">
+              হাজিরার মাস:
+            </span>
+            <button
+              type="button"
+              onClick={handlePrevMonth}
+              aria-label="আগের মাস"
+              className="min-h-[40px] min-w-[40px] rounded-xl border border-theme-border bg-theme-surface-subtle hover:bg-theme-surface-hover text-theme-text-primary inline-flex items-center justify-center transition cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-theme-primary"
+            >
+              <ChevronLeft size={16} />
+            </button>
+            <select
+              aria-label="মাস নির্বাচন"
+              value={selectedMonth}
+              onChange={(e) => onChangeMonth(Number(e.target.value))}
+              className="min-h-[40px] px-3 rounded-xl border border-theme-border bg-theme-surface-subtle text-xs sm:text-sm font-medium text-theme-text-primary cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-theme-primary"
+            >
+              {MONTH_NAMES_BN.map((name, idx) => (
+                <option key={name} value={idx + 1}>
+                  {name}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="বছর নির্বাচন"
+              value={selectedYear}
+              onChange={(e) => onChangeYear(Number(e.target.value))}
+              className="min-h-[40px] px-3 rounded-xl border border-theme-border bg-theme-surface-subtle text-xs sm:text-sm font-medium text-theme-text-primary tabular-nums cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-theme-primary"
+            >
+              {yearOptions.map((yr) => (
+                <option key={yr} value={yr}>
+                  {toBn(yr)}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={handleNextMonth}
+              aria-label="পরের মাস"
+              className="min-h-[40px] min-w-[40px] rounded-xl border border-theme-border bg-theme-surface-subtle hover:bg-theme-surface-hover text-theme-text-primary inline-flex items-center justify-center transition cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-theme-primary"
+            >
+              <ChevronRight size={16} />
+            </button>
+          </div>
+        ) : (
+          <div />
+        )}
+
+        <div className="flex flex-wrap items-center gap-2">
+          <label
+            htmlFor="crb-filter-date"
+            className="text-xs font-medium text-theme-text-secondary"
           >
-            <ChevronLeft size={16} />
-          </button>
-          <select
-            aria-label="মাস নির্বাচন"
-            value={selectedMonth}
-            onChange={(e) => onChangeMonth(Number(e.target.value))}
-            className="min-h-[40px] px-3 rounded-xl border border-theme-border bg-theme-surface-subtle text-xs sm:text-sm font-medium text-theme-text-primary cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-theme-primary"
-          >
-            {MONTH_NAMES_BN.map((name, idx) => (
-              <option key={name} value={idx + 1}>
-                {name}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label="বছর নির্বাচন"
-            value={selectedYear}
-            onChange={(e) => onChangeYear(Number(e.target.value))}
-            className="min-h-[40px] px-3 rounded-xl border border-theme-border bg-theme-surface-subtle text-xs sm:text-sm font-medium text-theme-text-primary tabular-nums cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-theme-primary"
-          >
-            {yearOptions.map((yr) => (
-              <option key={yr} value={yr}>
-                {toBn(yr)}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            onClick={handleNextMonth}
-            aria-label="পরের মাস"
-            className="min-h-[40px] min-w-[40px] rounded-xl border border-theme-border bg-theme-surface-subtle hover:bg-theme-surface-hover text-theme-text-primary inline-flex items-center justify-center transition cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-theme-primary"
-          >
-            <ChevronRight size={16} />
-          </button>
+            রিপোর্টের তারিখ:
+          </label>
+          <input
+            id="crb-filter-date"
+            type="date"
+            value={reportDate || todayIso}
+            onChange={(e) => {
+              const val = e.target.value;
+              onChangeReportDate(!val || val === todayIso ? '' : val);
+            }}
+            className="min-h-[40px] px-2.5 rounded-xl border border-theme-border bg-theme-surface-subtle text-xs sm:text-sm font-medium text-theme-text-primary tabular-nums cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-theme-primary"
+          />
+          {reportDate && (
+            <button
+              type="button"
+              onClick={() => onChangeReportDate('')}
+              className="min-h-[40px] px-2.5 rounded-xl border border-theme-border bg-theme-surface-subtle hover:bg-theme-surface-hover text-xs font-medium text-theme-primary transition cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-theme-primary"
+            >
+              আজ
+            </button>
+          )}
         </div>
-      )}
+      </div>
     </div>
   );
 };

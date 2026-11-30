@@ -99,6 +99,185 @@ export function formatBengaliDate(dateStr: string): string {
   return dateStr;
 }
 
+export interface OfficialDualBengaliDate {
+  banglaDateLine: string;
+  gregorianDateLine: string;
+}
+
+/**
+ * Formats YYYY-MM-DD (default today) into official Bangladesh Secretariat dual-calendar date:
+ *   Top line:    ১৫ অগ্রহায়ণ ১৪৩৩ বঙ্গাব্দ  (revised Bangladesh Bangla calendar)
+ *   Bottom line: ৩০ নভেম্বর ২০২৬ খ্রিস্টাব্দ
+ */
+export function formatOfficialDualBengaliDate(dateStr?: string): OfficialDualBengaliDate {
+  const now = new Date();
+  let gy = now.getFullYear();
+  let gm = now.getMonth() + 1;
+  let gd = now.getDate();
+
+  if (dateStr) {
+    const parts = toEnDigits(dateStr).split('-');
+    if (parts.length === 3) {
+      const py = parseInt(parts[0], 10);
+      const pm = parseInt(parts[1], 10);
+      const pd = parseInt(parts[2], 10);
+      if (py >= 1900 && py <= 2100 && pm >= 1 && pm <= 12 && pd >= 1 && pd <= 31) {
+        gy = py;
+        gm = pm;
+        gd = pd;
+      }
+    }
+  }
+
+  const GREGORIAN_MONTHS_BN = [
+    'জানুয়ারি',
+    'ফেব্রুয়ারি',
+    'মার্চ',
+    'এপ্রিল',
+    'মে',
+    'জুন',
+    'জুলাই',
+    'আগস্ট',
+    'সেপ্টেম্বর',
+    'অক্টোবর',
+    'নভেম্বর',
+    'ডিসেম্বর',
+  ];
+
+  const BANGLA_MONTHS = [
+    'বৈশাখ',
+    'জ্যৈষ্ঠ',
+    'আষাঢ়',
+    'শ্রাবণ',
+    'ভাদ্র',
+    'আশ্বিন',
+    'কার্তিক',
+    'অগ্রহায়ণ',
+    'পৌষ',
+    'মাঘ',
+    'ফাল্গুন',
+    'চৈত্র',
+  ];
+
+  const isLeapYear = (gy % 4 === 0 && gy % 100 !== 0) || gy % 400 === 0;
+  let banglaYear = gy - 594;
+  let banglaMonthIdx = 0; // 0 = বৈশাখ ... 11 = চৈত্র
+  let banglaDay = 1;
+
+  if (gm === 1) {
+    if (gd <= 14) {
+      banglaMonthIdx = 8; // পৌষ
+      banglaDay = gd + 16;
+    } else {
+      banglaMonthIdx = 9; // মাঘ
+      banglaDay = gd - 14;
+    }
+  } else if (gm === 2) {
+    if (gd <= 13) {
+      banglaMonthIdx = 9; // মাঘ
+      banglaDay = gd + 17;
+    } else {
+      banglaMonthIdx = 10; // ফাল্গুন
+      banglaDay = gd - 13;
+    }
+  } else if (gm === 3) {
+    if (gd <= 14) {
+      banglaMonthIdx = 10; // ফাল্গুন
+      banglaDay = gd + (isLeapYear ? 16 : 15);
+    } else {
+      banglaMonthIdx = 11; // চৈত্র
+      banglaDay = gd - 14;
+    }
+  } else if (gm === 4) {
+    if (gd <= 13) {
+      banglaMonthIdx = 11; // চৈত্র
+      banglaDay = gd + 17;
+    } else {
+      banglaYear = gy - 593;
+      banglaMonthIdx = 0; // বৈশাখ
+      banglaDay = gd - 13;
+    }
+  } else if (gm === 5) {
+    banglaYear = gy - 593;
+    if (gd <= 14) {
+      banglaMonthIdx = 0; // বৈশাখ
+      banglaDay = gd + 17;
+    } else {
+      banglaMonthIdx = 1; // জ্যৈষ্ঠ
+      banglaDay = gd - 14;
+    }
+  } else if (gm === 6) {
+    banglaYear = gy - 593;
+    if (gd <= 14) {
+      banglaMonthIdx = 1; // জ্যৈষ্ঠ
+      banglaDay = gd + 17;
+    } else {
+      banglaMonthIdx = 2; // আষাঢ়
+      banglaDay = gd - 14;
+    }
+  } else if (gm === 7) {
+    banglaYear = gy - 593;
+    if (gd <= 15) {
+      banglaMonthIdx = 2; // আষাঢ়
+      banglaDay = gd + 16;
+    } else {
+      banglaMonthIdx = 3; // শ্রাবণ
+      banglaDay = gd - 15;
+    }
+  } else if (gm === 8) {
+    banglaYear = gy - 593;
+    if (gd <= 15) {
+      banglaMonthIdx = 3; // শ্রাবণ
+      banglaDay = gd + 16;
+    } else {
+      banglaMonthIdx = 4; // ভাদ্র
+      banglaDay = gd - 15;
+    }
+  } else if (gm === 9) {
+    banglaYear = gy - 593;
+    if (gd <= 15) {
+      banglaMonthIdx = 4; // ভাদ্র
+      banglaDay = gd + 16;
+    } else {
+      banglaMonthIdx = 5; // আশ্বিন
+      banglaDay = gd - 15;
+    }
+  } else if (gm === 10) {
+    banglaYear = gy - 593;
+    if (gd <= 16) {
+      banglaMonthIdx = 5; // আশ্বিন
+      banglaDay = gd + 15;
+    } else {
+      banglaMonthIdx = 6; // কার্তিক
+      banglaDay = gd - 16;
+    }
+  } else if (gm === 11) {
+    banglaYear = gy - 593;
+    if (gd <= 15) {
+      banglaMonthIdx = 6; // কার্তিক
+      banglaDay = gd + 15;
+    } else {
+      banglaMonthIdx = 7; // অগ্রহায়ণ
+      banglaDay = gd - 15;
+    }
+  } else {
+    // gm === 12
+    banglaYear = gy - 593;
+    if (gd <= 15) {
+      banglaMonthIdx = 7; // অগ্রহায়ণ
+      banglaDay = gd + 15;
+    } else {
+      banglaMonthIdx = 8; // পৌষ
+      banglaDay = gd - 15;
+    }
+  }
+
+  return {
+    banglaDateLine: `${toBn(banglaDay)} ${BANGLA_MONTHS[banglaMonthIdx]} ${toBn(banglaYear)} বঙ্গাব্দ`,
+    gregorianDateLine: `${toBn(gd)} ${GREGORIAN_MONTHS_BN[gm - 1]} ${toBn(gy)} খ্রিস্টাব্দ`,
+  };
+}
+
 /**
  * Normalizes a Birth Registration Number (UBRN): converts Bengali digits and strips non-numeric characters.
  */

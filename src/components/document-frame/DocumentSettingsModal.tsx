@@ -78,6 +78,7 @@ export const DocumentSettingsModal: React.FC<DocumentSettingsModalProps> = ({
   onClose,
   onSave,
 }) => {
+  const { fontFamily: globalFont } = useTheme();
   const hasHeadingTab = Boolean(heading);
   const [activeTab, setActiveTab] = useState<ModalTab>('page');
   const [draftConfig, setDraftConfig] = useState<DocumentPrintConfig>(() =>
@@ -170,7 +171,6 @@ export const DocumentSettingsModal: React.FC<DocumentSettingsModalProps> = ({
     }));
   };
 
-  const { fontFamily: globalFont } = useTheme();
   const activeFontOpt = getAppFontOption(globalFont);
   const previewFontCss = getAppFontCssStack(globalFont);
   const previewScale = draftConfig.fontSizePt / DEFAULT_SHEET_PAGE_CONFIG.fontSizePt;

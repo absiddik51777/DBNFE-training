@@ -390,6 +390,7 @@ service cloud.firestore {
                'showMemo',
                'memoNumber',
                'showMetaLine',
+               'reportDate',
                'leftLogoUrl',
                'rightLogoUrl',
                'logoSizePx'
@@ -402,6 +403,7 @@ service cloud.firestore {
              h.showMemo is bool &&
              h.memoNumber is string && h.memoNumber.size() <= 200 &&
              h.showMetaLine is bool &&
+             (!('reportDate' in h) || (h.reportDate is string && h.reportDate.size() == 10 && h.reportDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'))) &&
              (!('leftLogoUrl' in h) || (h.leftLogoUrl is string && h.leftLogoUrl.size() <= 160000)) &&
              (!('rightLogoUrl' in h) || (h.rightLogoUrl is string && h.rightLogoUrl.size() <= 160000)) &&
              (!('logoSizePx' in h) || ((h.logoSizePx is int || h.logoSizePx is float) && h.logoSizePx >= 32 && h.logoSizePx <= 140));

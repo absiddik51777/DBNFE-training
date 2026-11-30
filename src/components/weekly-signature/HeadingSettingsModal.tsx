@@ -63,6 +63,7 @@ export const HeadingSettingsModal: React.FC<HeadingSettingsModalProps> = ({
   onClose,
   onSave,
 }) => {
+  const { fontFamily: globalFont } = useTheme();
   const [activeTab, setActiveTab] = useState<ModalTab>('heading');
   const [draftHeading, setDraftHeading] = useState<SignatureSheetHeading>(heading);
   const [draftPage, setDraftPage] = useState<WeeklySignaturePageConfig>(() =>
@@ -151,7 +152,6 @@ export const HeadingSettingsModal: React.FC<HeadingSettingsModalProps> = ({
     }));
   };
 
-  const { fontFamily: globalFont } = useTheme();
   const activeFontOpt = getAppFontOption(globalFont);
   const previewFontCss = getAppFontCssStack(globalFont);
   const previewScale = draftPage.fontSizePt / DEFAULT_SHEET_PAGE_CONFIG.fontSizePt;

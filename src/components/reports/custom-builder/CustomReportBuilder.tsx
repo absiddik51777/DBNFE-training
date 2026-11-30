@@ -16,7 +16,7 @@ import { dataService } from '../../../lib/dataService';
 import { useConfirm } from '../../../contexts/ConfirmationContext';
 import { useSystemSettings } from '../../../contexts/SystemSettingsContext';
 import { downloadCSV } from '../../../lib/exportUtils';
-import { formatBengaliDate, toBn } from '../../../lib/dateUtils';
+import { formatBengaliDate, formatOfficialDualBengaliDate, toBn } from '../../../lib/dateUtils';
 import { normalizeDocumentPrintConfig } from '../../../lib/documentFrameService';
 import { DocumentPrintFrame } from '../../document-frame/DocumentPrintFrame';
 import { ReportHeaderBanner } from '../ReportHeaderBanner';
@@ -540,6 +540,14 @@ export const CustomReportBuilder: React.FC<CustomReportBuilderProps> = ({
       d.getDate()
     ).padStart(2, '0')}`;
   }, []);
+  const effectiveDateIso = useMemo(() => {
+    const raw = draft.heading.reportDate?.trim() || '';
+    return /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : todayIso;
+  }, [draft.heading.reportDate, todayIso]);
+  const dualTodayDate = useMemo(
+    () => formatOfficialDualBengaliDate(effectiveDateIso),
+    [effectiveDateIso]
+  );
 
   const selectedBatchObj = effectiveBatch ? batchesById.get(effectiveBatch) : undefined;
   const activeInstLabel = effectiveInstitute
@@ -593,7 +601,7 @@ export const CustomReportBuilder: React.FC<CustomReportBuilderProps> = ({
       batch: activeBatchLabel,
       month: selectedMonthLabel,
       fiscalYear: formatByDigitMode(rawFy, draft.useBengaliDigits),
-      date: formatBengaliDate(todayIso),
+      date: formatBengaliDate(effectiveDateIso),
       total: formatByDigitMode(reportRows.length, draft.useBengaliDigits),
       workDays: formatByDigitMode(maxRecordedWorkDays, draft.useBengaliDigits),
       pass: formatByDigitMode(passThreshold, draft.useBengaliDigits),
@@ -610,7 +618,7 @@ export const CustomReportBuilder: React.FC<CustomReportBuilderProps> = ({
     selectedBatchObj,
     selectedYear,
     draft.useBengaliDigits,
-    todayIso,
+    effectiveDateIso,
     reportRows,
     maxRecordedWorkDays,
     passThreshold,
@@ -1158,6 +1166,17 @@ export const CustomReportBuilder: React.FC<CustomReportBuilderProps> = ({
             selectedMonth={selectedMonth}
             onChangeYear={setSelectedYear}
             onChangeMonth={setSelectedMonth}
+            reportDate={draft.heading.reportDate || ''}
+            todayIso={todayIso}
+            onChangeReportDate={(nextDate) =>
+              updateDraft((prev) => ({
+                ...prev,
+                heading: {
+                  ...prev.heading,
+                  reportDate: nextDate,
+                },
+              }))
+            }
             rowCount={reportRows.length}
             onResetFilters={handleResetFilters}
           />
@@ -1235,20 +1254,33 @@ export const CustomReportBuilder: React.FC<CustomReportBuilderProps> = ({
                 {(draft.heading.showMemo || config.showGeneratedDate) && (
                   <div
                     style={{ fontSize: px(10.5) }}
-                    className="flex flex-wrap items-center justify-between gap-2 mt-2 text-slate-800"
+                    className="flex flex-wrap items-center justify-between gap-3 mt-2.5 text-slate-900"
                   >
                     <span>
                       {draft.heading.showMemo && draft.heading.memoNumber.trim()
-                        ? `স্মারক নং: ${resolveTokenTemplate(
-                            draft.heading.memoNumber.trim(),
-                            docContext
-                          )}`
+                        ? (() => {
+                            const resolvedMemo = resolveTokenTemplate(
+                              draft.heading.memoNumber.trim(),
+                              docContext
+                            );
+                            return /^(নম্বর|স্মারক)/.test(resolvedMemo)
+                              ? resolvedMemo
+                              : `নম্বর: ${resolvedMemo}`;
+                          })()
                         : ''}
                     </span>
                     {config.showGeneratedDate && (
-                      <span className="tabular-nums ml-auto">
-                        তারিখ: <strong className="text-black">{docContext.date}</strong>
-                      </span>
+                      <div className="ml-auto inline-flex items-center gap-1.5 text-black tabular-nums">
+                        <span>তারিখ:</span>
+                        <div className="inline-flex flex-col text-center leading-[1.22]">
+                          <span className="border-b border-slate-600 pb-[2px] px-1">
+                            {dualTodayDate.banglaDateLine}
+                          </span>
+                          <span className="pt-[2px] px-1">
+                            {dualTodayDate.gregorianDateLine}
+                          </span>
+                        </div>
+                      </div>
                     )}
                   </div>
                 )}
@@ -1266,23 +1298,15 @@ export const CustomReportBuilder: React.FC<CustomReportBuilderProps> = ({
 
                 {draft.heading.showMetaLine && (
                   <div
-                    style={{ fontSize: px(10.2) }}
-                    className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1 text-slate-700"
+                    style={{ fontSize: px(10.5) }}
+                    className="mt-2.5 w-full flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-slate-700"
                   >
                     <span>
-                      প্রতিষ্ঠান: <strong className="text-black">{docContext.institute}</strong>
+                      প্রতিষ্ঠানঃ <strong className="text-black">{docContext.institute}</strong>
                     </span>
-                    <span>
-                      ট্রেড: <strong className="text-black">{docContext.trade}</strong>
+                    <span className="ml-auto text-right">
+                      ট্রেডঃ <strong className="text-black">{docContext.trade}</strong>
                     </span>
-                    <span>
-                      ব্যাচ: <strong className="text-black">{docContext.batch}</strong>
-                    </span>
-                    {needsAttendance && (
-                      <span>
-                        মাস: <strong className="text-black">{docContext.month}</strong>
-                      </span>
-                    )}
                   </div>
                 )}
               </div>
