@@ -1686,7 +1686,7 @@ const TraineeList: React.FC = () => {
       ) : viewMode === 'table' ? (
         <div className="bg-theme-surface rounded-2xl border border-theme-border shadow-xs overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="min-w-[1230px] w-full table-fixed divide-y divide-theme-border text-left">
+            <table className="min-w-[1250px] w-full table-fixed divide-y divide-theme-border text-left">
               <thead className="bg-theme-surface-subtle text-[11px] font-bold text-theme-text-secondary uppercase tracking-wider">
                 <tr>
                   <th className="px-4 py-3.5 w-10 text-center">
@@ -1704,7 +1704,7 @@ const TraineeList: React.FC = () => {
                     </button>
                   </th>
                   {isColVisible('id_reg_status') && <th className="px-4 py-3.5 w-[115px]">আইডি</th>}
-                  {isColVisible('photo') && <th className="px-3 py-3.5 w-[72px] text-center">ছবি</th>}
+                  {isColVisible('photo') && <th className="px-3 py-3.5 w-[92px] text-center">ছবি</th>}
                   {isColVisible('trainee_info') && <th className="px-4 py-3.5 w-[185px]">প্রশিক্ষণার্থী</th>}
                   {isColVisible('batch_info') && <th className="px-4 py-3.5 w-[185px]">ব্যাচ</th>}
                   {isColVisible('id_doc_info') && <th className="px-4 py-3.5 w-[170px] whitespace-nowrap">পরিচয়পত্র</th>}
@@ -1817,7 +1817,7 @@ const TraineeList: React.FC = () => {
 
                               {/* 2. Trainee Round Photo */}
                               {isColVisible('photo') && (
-                                <td className="px-3 py-3.5 text-center">
+                                <td className="px-3 py-3 text-center">
                                   <Link
                                     to={`/trainees/${t.id}`}
                                     className="inline-flex items-center justify-center rounded-full hover:ring-2 hover:ring-theme-primary/40 transition"
@@ -1826,9 +1826,12 @@ const TraineeList: React.FC = () => {
                                     <TraineeAvatar
                                       photoUrl={t.photoUrl}
                                       name={t.nameBn || t.nameEn}
-                                      sizeClass="w-10 h-10"
-                                      iconSize={18}
-                                      className="shadow-2xs"
+                                      gender={t.gender}
+                                      brnVerified={t.is_brn_verified}
+                                      showBrnBadge
+                                      sizeClass="w-14 h-14"
+                                      badgeSizeClass="w-3.5 h-3.5"
+                                      className="shadow-xs"
                                     />
                                   </Link>
                                 </td>
@@ -2099,7 +2102,7 @@ const TraineeList: React.FC = () => {
 
                         {/* 2. Trainee Round Photo */}
                         {isColVisible('photo') && (
-                          <td className="px-3 py-3.5 text-center">
+                          <td className="px-3 py-3 text-center">
                             <Link
                               to={`/trainees/${t.id}`}
                               className="inline-flex items-center justify-center rounded-full hover:ring-2 hover:ring-theme-primary/40 transition"
@@ -2108,9 +2111,12 @@ const TraineeList: React.FC = () => {
                               <TraineeAvatar
                                 photoUrl={t.photoUrl}
                                 name={t.nameBn || t.nameEn}
-                                sizeClass="w-10 h-10"
-                                iconSize={18}
-                                className="shadow-2xs"
+                                gender={t.gender}
+                                brnVerified={t.is_brn_verified}
+                                showBrnBadge
+                                sizeClass="w-14 h-14"
+                                badgeSizeClass="w-3.5 h-3.5"
+                                className="shadow-xs"
                               />
                             </Link>
                           </td>
@@ -2405,9 +2411,12 @@ const TraineeList: React.FC = () => {
                                       <TraineeAvatar
                                         photoUrl={t.photoUrl}
                                         name={t.nameBn || t.nameEn}
-                                        sizeClass="w-11 h-11"
-                                        iconSize={20}
-                                        className="shadow-2xs"
+                                        gender={t.gender}
+                                        brnVerified={t.is_brn_verified}
+                                        showBrnBadge
+                                        sizeClass="w-14 h-14"
+                                        badgeSizeClass="w-3.5 h-3.5"
+                                        className="shadow-xs"
                                       />
                                     </Link>
                                   )}
@@ -2627,9 +2636,12 @@ const TraineeList: React.FC = () => {
                               <TraineeAvatar
                                 photoUrl={t.photoUrl}
                                 name={t.nameBn || t.nameEn}
-                                sizeClass="w-11 h-11"
-                                iconSize={20}
-                                className="shadow-2xs"
+                                gender={t.gender}
+                                brnVerified={t.is_brn_verified}
+                                showBrnBadge
+                                sizeClass="w-14 h-14"
+                                badgeSizeClass="w-3.5 h-3.5"
+                                className="shadow-xs"
                               />
                             </Link>
                           )}

@@ -1047,8 +1047,11 @@ const TraineeForm: React.FC = () => {
                   <TraineeAvatar
                     photoUrl={formData.photoUrl}
                     name={formData.nameBn || formData.nameEn}
-                    sizeClass="w-14 h-14"
-                    iconSize={24}
+                    gender={formData.gender}
+                    brnVerified={formData.is_brn_verified}
+                    showBrnBadge={Boolean(id)}
+                    sizeClass="w-16 h-16"
+                    badgeSizeClass="w-3.5 h-3.5"
                     className="shadow-xs ring-2 ring-theme-surface"
                     onImageErrorChange={setPhotoLoadError}
                   />
