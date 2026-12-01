@@ -186,6 +186,7 @@ function normalizeDoc<T extends { id: string }>(col: string, data: any, docId: s
     item.instituteId = item.instituteId || '';
     item.tradeId = item.tradeId || '';
     item.batchId = item.batchId || '';
+    item.photoUrl = typeof item.photoUrl === 'string' ? item.photoUrl.trim() : '';
     item.status = item.status || 'Active';
     item.createdAt = toTimestampNumber(item.createdAt);
   } else if (col === 'attendance') {

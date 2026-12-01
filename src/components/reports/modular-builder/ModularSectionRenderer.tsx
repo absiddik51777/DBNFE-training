@@ -491,33 +491,51 @@ export const ModularSectionRenderer: React.FC<ModularSectionRendererProps> = ({
       }
 
       case 'signature': {
-        const label = resolveModularText(col.sigLabel || 'স্বাক্ষর', tokens);
-        const name = col.sigName ? resolveModularText(col.sigName.trim(), tokens) : '';
+        const label = col.sigLabel
+          ? resolveModularText(col.sigLabel.trim(), tokens)
+          : '';
+        const name = col.sigName
+          ? resolveModularText(col.sigName.trim(), tokens)
+          : '';
         const desig = col.sigDesignation
           ? resolveModularText(col.sigDesignation.trim(), tokens)
           : '';
+        const showFallback = !label && !name && !desig;
+
         return (
           <div
             style={{ fontSize: px(10), paddingTop: `${Math.round(34 * scale)}px` }}
             className={`${getAlignClass(col.align)} text-black`}
           >
-            <div className="border-t border-slate-800 pt-1.5">
-              <div className="font-semibold leading-[1.3]">{label}</div>
+            <div className="inline-block min-w-[min(100%,155px)] max-w-full border-t border-slate-800 pt-1.5 px-2">
               {name && (
                 <div
-                  style={{ fontSize: px(9.5) }}
-                  className="text-slate-900 mt-0.5 leading-[1.25]"
+                  style={{ fontSize: px(10) }}
+                  className="font-semibold text-black leading-[1.32]"
                 >
-                  ({name})
+                  {name}
+                </div>
+              )}
+              {label && (
+                <div
+                  style={{ fontSize: px(name ? 9.4 : 10) }}
+                  className={`${
+                    name ? 'font-normal text-slate-900 mt-0.5' : 'font-semibold text-black'
+                  } leading-[1.32]`}
+                >
+                  {label}
                 </div>
               )}
               {desig && (
                 <div
-                  style={{ fontSize: px(9) }}
-                  className="text-slate-700 leading-[1.25]"
+                  style={{ fontSize: px(9.2) }}
+                  className="text-slate-800 leading-[1.32] whitespace-pre-line mt-0.5"
                 >
                   {desig}
                 </div>
+              )}
+              {showFallback && (
+                <div className="font-semibold leading-[1.3]">স্বাক্ষর</div>
               )}
             </div>
           </div>

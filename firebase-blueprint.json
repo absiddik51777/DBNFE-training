@@ -99,6 +99,7 @@
         "presentAddressEn": { "type": "string", "maxLength": 500 },
         "addressEn": { "type": "string", "maxLength": 500 },
         "sameAsPermanentAddress": { "type": "boolean" },
+        "photoUrl": { "type": "string", "maxLength": 2000 },
         "instituteId": { "type": "string", "maxLength": 128 },
         "tradeId": { "type": "string", "maxLength": 128 },
         "batchId": { "type": "string", "maxLength": 128 },

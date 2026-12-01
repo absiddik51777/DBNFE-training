@@ -200,9 +200,9 @@ export function createDefaultColumn(
     case 'signature':
       return {
         ...base,
-        sigLabel: 'প্রস্তুতকারী',
-        sigName: '',
-        sigDesignation: '',
+        sigLabel: 'ফিল্ড মনিটরিং অ্যাসিস্ট্যান্ট',
+        sigName: 'মোঃ বোরহান উদ্দিন',
+        sigDesignation: 'জেলা উপানুষ্ঠানিক শিক্ষা ব্যুরো\nময়মনসিংহ',
         align: 'center',
         verticalAlign: 'bottom',
       };
@@ -285,9 +285,24 @@ export function createDefaultSection(
       gapPx: 14,
       paddingY: 10,
       columns: [
-        { ...createDefaultColumn('signature', 2, 'a'), sigLabel: 'প্রস্তুতকারী' },
-        { ...createDefaultColumn('signature', 2, 'b'), sigLabel: 'যাচাইকারী' },
-        { ...createDefaultColumn('signature', 2, 'c'), sigLabel: 'কোর্স পরিচালক' },
+        {
+          ...createDefaultColumn('signature', 2, 'a'),
+          sigLabel: 'ফিল্ড মনিটরিং অ্যাসিস্ট্যান্ট',
+          sigName: 'মোঃ বোরহান উদ্দিন',
+          sigDesignation: 'জেলা উপানুষ্ঠানিক শিক্ষা ব্যুরো\nময়মনসিংহ',
+        },
+        {
+          ...createDefaultColumn('signature', 2, 'b'),
+          sigLabel: 'যাচাইকারী',
+          sigName: '',
+          sigDesignation: '',
+        },
+        {
+          ...createDefaultColumn('signature', 2, 'c'),
+          sigLabel: 'কোর্স পরিচালক',
+          sigName: '',
+          sigDesignation: 'জেলা উপানুষ্ঠানিক শিক্ষা ব্যুরো\nময়মনসিংহ',
+        },
       ],
     };
   }
@@ -510,9 +525,9 @@ export const MODULAR_BUILDER_PRESETS: readonly ModularPresetMeta[] = [
               blockType: 'signature',
               align: 'center',
               verticalAlign: 'bottom',
-              sigLabel: 'প্রস্তুতকারী',
-              sigName: '',
-              sigDesignation: '',
+              sigLabel: 'ফিল্ড মনিটরিং অ্যাসিস্ট্যান্ট',
+              sigName: 'মোঃ বোরহান উদ্দিন',
+              sigDesignation: 'জেলা উপানুষ্ঠানিক শিক্ষা ব্যুরো\nময়মনসিংহ',
             },
             {
               id: 'col_sig_2',
@@ -532,7 +547,7 @@ export const MODULAR_BUILDER_PRESETS: readonly ModularPresetMeta[] = [
               verticalAlign: 'bottom',
               sigLabel: 'কোর্স পরিচালক',
               sigName: '',
-              sigDesignation: '',
+              sigDesignation: 'জেলা উপানুষ্ঠানিক শিক্ষা ব্যুরো\nময়মনসিংহ',
             },
           ],
         },
@@ -749,8 +764,24 @@ export const MODULAR_BUILDER_PRESETS: readonly ModularPresetMeta[] = [
           gapPx: 14,
           paddingY: 10,
           columns: [
-            { id: 'col_a_s1', width: 3, blockType: 'signature', align: 'center', sigLabel: 'প্রশিক্ষক' },
-            { id: 'col_a_s2', width: 3, blockType: 'signature', align: 'center', sigLabel: 'কোর্স পরিচালক' },
+            {
+              id: 'col_a_s1',
+              width: 3,
+              blockType: 'signature',
+              align: 'center',
+              sigLabel: 'ফিল্ড মনিটরিং অ্যাসিস্ট্যান্ট',
+              sigName: 'মোঃ বোরহান উদ্দিন',
+              sigDesignation: 'জেলা উপানুষ্ঠানিক শিক্ষা ব্যুরো\nময়মনসিংহ',
+            },
+            {
+              id: 'col_a_s2',
+              width: 3,
+              blockType: 'signature',
+              align: 'center',
+              sigLabel: 'কোর্স পরিচালক',
+              sigName: '',
+              sigDesignation: 'জেলা উপানুষ্ঠানিক শিক্ষা ব্যুরো\nময়মনসিংহ',
+            },
           ],
         },
         {
@@ -1077,9 +1108,9 @@ export function sanitizeModularTemplateForSave(
             out.memoPrefix = String(col.memoPrefix ?? 'নম্বর:').slice(0, 60);
             out.memoValue = String(col.memoValue ?? '').slice(0, 200);
           } else if (blockType === 'signature') {
-            out.sigLabel = String(col.sigLabel || 'স্বাক্ষর').slice(0, 120);
+            out.sigLabel = String(col.sigLabel ?? '').slice(0, 120);
             out.sigName = String(col.sigName || '').slice(0, 120);
-            out.sigDesignation = String(col.sigDesignation || '').slice(0, 150);
+            out.sigDesignation = String(col.sigDesignation || '').slice(0, 400);
           } else if (blockType === 'chart') {
             const ch = col.chart || getDefaultChartConfig();
             out.chart = {

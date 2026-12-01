@@ -3,7 +3,7 @@ import { useNavigate, useParams, useSearchParams, Link } from 'react-router-dom'
 import { Institute, Trade, Batch, Trainee } from '../../types';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePermissions } from '../../contexts/PermissionsContext';
-import { ArrowLeft, Save, User, GraduationCap, Building2, Phone, Calendar, AlertCircle, ShieldAlert, CheckCircle2, Upload, Sparkles } from 'lucide-react';
+import { ArrowLeft, Save, User, GraduationCap, Building2, Phone, Calendar, AlertCircle, ShieldAlert, CheckCircle2, Upload, Sparkles, Image as ImageIcon, X } from 'lucide-react';
 import { format } from 'date-fns';
 import { dataService } from '../../lib/dataService';
 import { FormSkeleton } from '../../components/Skeleton';
@@ -12,6 +12,8 @@ import { ActionButton } from '../../components/ui/ActionButton';
 import { ActionMessageError } from '../../lib/friendlyError';
 import { toBn } from '../../lib/dateUtils';
 import { transliterateBengaliToEnglish } from '../../lib/bengaliTransliteration';
+import { isSafeImageUrl, sanitizeImageUrl } from '../../lib/imageUrlUtils';
+import { TraineeAvatar } from '../../components/ui/TraineeAvatar';
 
 const TraineeForm: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -33,6 +35,7 @@ const TraineeForm: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [fieldWarnings, setFieldWarnings] = useState<Record<string, string>>({});
+  const [photoLoadError, setPhotoLoadError] = useState(false);
   const formRef = useRef<HTMLFormElement | null>(null);
 
   const [institutes, setInstitutes] = useState<Institute[]>([]);
@@ -52,6 +55,7 @@ const TraineeForm: React.FC = () => {
     gender: 'Male',
     nidOrBirthRegistration: '',
     mobileNumber: '',
+    photoUrl: '',
     address: '',
     addressEn: '',
     permanentAddress: '',
@@ -116,6 +120,7 @@ const TraineeForm: React.FC = () => {
             presentAddressEn: presEn,
             addressEn: found.addressEn || presEn || permEn,
             sameAsPermanentAddress: same,
+            photoUrl: found.photoUrl || '',
             instituteId: found.instituteId || foundBatch?.instituteId || '',
             tradeId: found.tradeId || foundBatch?.tradeId || '',
           });
@@ -150,6 +155,7 @@ const TraineeForm: React.FC = () => {
           presentAddressEn: '',
           addressEn: '',
           sameAsPermanentAddress: false,
+          photoUrl: '',
           instituteId: assignedInst,
           tradeId: assignedTrade,
           batchId: assignedBatchId,
@@ -405,6 +411,12 @@ const TraineeForm: React.FC = () => {
       return false;
     }
 
+    const rawPhotoUrl = (formData.photoUrl || '').trim();
+    if (rawPhotoUrl && !isSafeImageUrl(rawPhotoUrl)) {
+      setError('ছবির লিংক (Photo URL) অবশ্যই বৈধ http:// বা https:// ইমেজ লিংক হতে হবে।');
+      return false;
+    }
+
     return true;
   };
 
@@ -500,7 +512,7 @@ const TraineeForm: React.FC = () => {
             presentAddress: presAddr,
             presentAddressEn: presAddrEn,
             sameAsPermanentAddress: !!formData.sameAsPermanentAddress,
-            photoUrl: formData.photoUrl || '',
+            photoUrl: sanitizeImageUrl(formData.photoUrl),
             lastClassCompleted: formData.lastClassCompleted || '',
             previousSchoolName: formData.previousSchoolName || '',
             yearOfDropout: formData.yearOfDropout || '',
@@ -1026,6 +1038,81 @@ const TraineeForm: React.FC = () => {
                 placeholder="017xxxxxxxx"
                 className="w-full px-3 py-2 bg-theme-surface border border-theme-border-strong text-theme-text-primary placeholder:text-theme-text-muted rounded-xl text-sm focus:ring-2 focus:ring-theme-primary/25 focus:border-theme-primary focus:outline-none font-mono tabular-nums"
               />
+            </div>
+
+            {/* Trainee Photo URL (Optional with Round Live Preview) */}
+            <div className="sm:col-span-2 p-3.5 bg-theme-surface-subtle border border-theme-border rounded-2xl">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-3.5">
+                <div className="flex items-center space-x-3 shrink-0">
+                  <TraineeAvatar
+                    photoUrl={formData.photoUrl}
+                    name={formData.nameBn || formData.nameEn}
+                    sizeClass="w-14 h-14"
+                    iconSize={24}
+                    className="shadow-xs ring-2 ring-theme-surface"
+                    onImageErrorChange={setPhotoLoadError}
+                  />
+                  <div className="sm:hidden">
+                    <span className="text-xs font-bold text-theme-text-primary block">
+                      ছবির লিংক (Photo URL)
+                    </span>
+                    <span className="text-[11px] text-theme-text-muted">ঐচ্ছিক • গোলাকার প্রিভিউ</span>
+                  </div>
+                </div>
+
+                <div className="flex-1 min-w-0">
+                  <div className="hidden sm:flex items-center justify-between mb-1">
+                    <label className="text-xs font-semibold text-theme-text-secondary flex items-center space-x-1.5">
+                      <ImageIcon size={14} className="text-theme-info" />
+                      <span>ছবির লিংক (Photo URL)</span>
+                    </label>
+                    <span className="text-[11px] text-theme-text-muted">ঐচ্ছিক • তালিকায় গোলাকার আকারে দেখাবে</span>
+                  </div>
+                  <div className="relative">
+                    <input
+                      type="text"
+                      inputMode="url"
+                      name="photoUrl"
+                      value={formData.photoUrl || ''}
+                      onChange={handleChange}
+                      placeholder="https://example.com/photos/trainee.jpg"
+                      className="w-full pl-3 pr-9 py-2 bg-theme-surface border border-theme-border-strong text-theme-text-primary placeholder:text-theme-text-muted rounded-xl text-sm focus:ring-2 focus:ring-theme-primary/25 focus:border-theme-primary focus:outline-none font-mono"
+                    />
+                    {formData.photoUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setFormData(prev => ({ ...prev, photoUrl: '' }))}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-theme-text-muted hover:text-theme-danger rounded-lg transition cursor-pointer"
+                        title="ছবির লিংক মুছুন"
+                      >
+                        <X size={14} />
+                      </button>
+                    )}
+                  </div>
+                  {formData.photoUrl?.trim() ? (
+                    !isSafeImageUrl(formData.photoUrl) ? (
+                      <p className="text-[11px] text-theme-danger mt-1 flex items-center space-x-1">
+                        <AlertCircle size={12} className="shrink-0" />
+                        <span>সঠিক http:// বা https:// ইমেজ লিংক দিন।</span>
+                      </p>
+                    ) : photoLoadError ? (
+                      <p className="text-[11px] text-theme-warning mt-1 flex items-center space-x-1">
+                        <AlertCircle size={12} className="shrink-0" />
+                        <span>ছবিটি লোড করা যায়নি — লিংকটি সরাসরি ইমেজ ফাইল কি না তা পরীক্ষা করুন।</span>
+                      </p>
+                    ) : (
+                      <p className="text-[11px] text-theme-primary mt-1 flex items-center space-x-1">
+                        <CheckCircle2 size={12} className="shrink-0" />
+                        <span>ছবির প্রিভিউ সফলভাবে লোড হয়েছে।</span>
+                      </p>
+                    )
+                  ) : (
+                    <p className="text-[11px] text-theme-text-muted mt-1">
+                      গুগল ড্রাইভ/ইমেজ হোস্টিং বা সরাসরি ইমেজের URL দিন (ফাঁকা রাখলেও চলবে)।
+                    </p>
+                  )}
+                </div>
+              </div>
             </div>
 
             {/* Separate Permanent and Present Address with 'Same as Permanent Address' checkbox */}

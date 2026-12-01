@@ -32,6 +32,7 @@ import { TruncatedText } from './ui/TruncatedText';
 import { ActionStep, useActionRunner } from '../hooks/useActionRunner';
 import { ActionButton } from './ui/ActionButton';
 import { ActionMessageError } from '../lib/friendlyError';
+import { sanitizeImageUrl } from '../lib/imageUrlUtils';
 
 interface TraineeBulkImportModalProps {
   isOpen: boolean;
@@ -69,6 +70,7 @@ interface ParsedTraineeRow {
   previousSchoolName: string;
   yearOfDropout: string;
   reasonForDropout: string;
+  photoUrl: string;
   isValid: boolean;
   errors: string[];
   warnings: string[];
@@ -177,7 +179,8 @@ export const TraineeBulkImportModal: React.FC<TraineeBulkImportModalProps> = ({
         'সর্বশেষ পাসকৃত শ্রেণি (Last Class)',
         'পূর্ববর্তী স্কুল (Previous School)',
         'ড্রপআউটের বছর (Dropout Year)',
-        'ড্রপআউটের কারণ (Dropout Reason)'
+        'ড্রপআউটের কারণ (Dropout Reason)',
+        'ছবির লিংক (Photo URL)'
       ];
 
       const sampleRow1 = [
@@ -199,7 +202,8 @@ export const TraineeBulkImportModal: React.FC<TraineeBulkImportModalProps> = ({
         'Class 7 (৭ম শ্রেণি)',
         'হালুয়াঘাট আদর্শ উচ্চ বিদ্যালয়',
         '2023',
-        'আর্থিক অসচ্ছলতা ও পারিবারিক সমস্যা'
+        'আর্থিক অসচ্ছলতা ও পারিবারিক সমস্যা',
+        ''
       ];
 
       const sampleRow2 = [
@@ -221,7 +225,8 @@ export const TraineeBulkImportModal: React.FC<TraineeBulkImportModalProps> = ({
         'Class 8 (৮ম শ্রেণি)',
         'নকলা বালিকা উচ্চ বিদ্যালয়',
         '2023',
-        'পারিবারিক অসচ্ছলতা'
+        'পারিবারিক অসচ্ছলতা',
+        ''
       ];
 
       let res: FileExportResult;
@@ -251,7 +256,7 @@ export const TraineeBulkImportModal: React.FC<TraineeBulkImportModalProps> = ({
           { wch: 24 }, { wch: 24 }, { wch: 24 }, { wch: 24 },
           { wch: 16 }, { wch: 14 }, { wch: 22 }, { wch: 18 },
           { wch: 30 }, { wch: 30 }, { wch: 18 }, { wch: 18 },
-          { wch: 22 }, { wch: 14 }, { wch: 25 }
+          { wch: 22 }, { wch: 14 }, { wch: 25 }, { wch: 30 }
         ];
 
         const wb = XLSX.utils.book_new();
@@ -582,6 +587,9 @@ export const TraineeBulkImportModal: React.FC<TraineeBulkImportModalProps> = ({
       // 17. Dropout Reason
       const colDropoutReason = findColIdx(['dropout reason', 'reason of dropout', 'reason', 'ড্রপআউটের কারণ', 'ঝরে পড়ার কারণ', 'ঝরে পড়ার কারণ', 'কারণ']);
 
+      // 18. Photo URL (Optional)
+      const colPhotoUrl = findColIdx(['photo url', 'photo_url', 'photourl', 'photo', 'image url', 'ছবির লিংক', 'ছবি']);
+
       // Track uniqueness within the uploaded file
       const seenFileTraineeIds = new Set<string>();
       const seenFileRegNumbers = new Set<string>();
@@ -850,6 +858,11 @@ export const TraineeBulkImportModal: React.FC<TraineeBulkImportModalProps> = ({
         let yearOfDropout = cleanString(colDropoutYear !== -1 ? row[colDropoutYear] : '');
         yearOfDropout = toEnDigits(yearOfDropout).replace(/[^\d]/g, '') || '2023';
         const reasonForDropout = cleanString(colDropoutReason !== -1 ? row[colDropoutReason] : '') || 'আর্থিক অসচ্ছলতা ও পারিবারিক সমস্যা';
+        const rawPhotoUrl = cleanString(colPhotoUrl !== -1 ? row[colPhotoUrl] : '');
+        const photoUrl = sanitizeImageUrl(rawPhotoUrl);
+        if (rawPhotoUrl && !photoUrl) {
+          warnings.push('ছবির লিংক (Photo URL) বৈধ http:// বা https:// লিংক না হওয়ায় উপেক্ষা করা হয়েছে।');
+        }
 
         parsed.push({
           rowNumber: rowNum,
@@ -877,6 +890,7 @@ export const TraineeBulkImportModal: React.FC<TraineeBulkImportModalProps> = ({
           previousSchoolName: prevSchool,
           yearOfDropout,
           reasonForDropout,
+          photoUrl,
           isValid: errors.length === 0,
           errors,
           warnings
@@ -950,6 +964,7 @@ export const TraineeBulkImportModal: React.FC<TraineeBulkImportModalProps> = ({
               permanentAddress: r.permanentAddress,
               presentAddress: r.presentAddress,
               sameAsPermanentAddress: r.sameAsPermanentAddress,
+              photoUrl: r.photoUrl || '',
               lastClassCompleted: r.lastClassCompleted,
               previousSchoolName: r.previousSchoolName,
               yearOfDropout: r.yearOfDropout,

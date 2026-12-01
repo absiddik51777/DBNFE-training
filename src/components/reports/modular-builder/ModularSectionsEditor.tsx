@@ -1405,33 +1405,10 @@ export const ModularSectionsEditor: React.FC<ModularSectionsEditorProps> = ({
 
                         {col.blockType === 'signature' && (
                           <div className="space-y-2 pt-1 border-t border-theme-border/60">
-                            <div>
-                              <label className="block text-[10.5px] text-theme-text-secondary mb-1">
-                                স্বাক্ষরের শিরোনাম
-                              </label>
-                              <CodeAutocompleteField
-                                maxLength={120}
-                                scope="signature"
-                                value={col.sigLabel || ''}
-                                onFocus={() =>
-                                  onFocusTarget?.({
-                                    kind: 'modular-col',
-                                    sectionIndex: sIdx,
-                                    colIndex: cIdx,
-                                    key: 'sigLabel',
-                                  })
-                                }
-                                onChangeValue={(val) =>
-                                  updateColumn(sec.id, col.id, { sigLabel: val })
-                                }
-                                placeholder="যেমন: প্রস্তুতকারী / কোর্স পরিচালক"
-                                className="w-full min-h-[38px] px-2.5 rounded-lg bg-theme-surface border border-theme-border text-xs text-theme-text-primary"
-                              />
-                            </div>
-                            <div className="grid grid-cols-2 gap-2">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                               <div>
                                 <label className="block text-[10.5px] text-theme-text-secondary mb-1">
-                                  নাম (ঐচ্ছিক)
+                                  নাম
                                 </label>
                                 <CodeAutocompleteField
                                   maxLength={120}
@@ -1448,35 +1425,60 @@ export const ModularSectionsEditor: React.FC<ModularSectionsEditorProps> = ({
                                   onChangeValue={(val) =>
                                     updateColumn(sec.id, col.id, { sigName: val })
                                   }
-                                  placeholder="{{trainer}}"
+                                  placeholder="মোঃ বোরহান উদ্দিন"
                                   className="w-full min-h-[38px] px-2.5 rounded-lg bg-theme-surface border border-theme-border text-xs text-theme-text-primary"
                                 />
                               </div>
                               <div>
                                 <label className="block text-[10.5px] text-theme-text-secondary mb-1">
-                                  পদবি (ঐচ্ছিক)
+                                  পদবী
                                 </label>
                                 <CodeAutocompleteField
-                                  maxLength={150}
+                                  maxLength={120}
                                   scope="signature"
-                                  value={col.sigDesignation || ''}
+                                  value={col.sigLabel || ''}
                                   onFocus={() =>
                                     onFocusTarget?.({
                                       kind: 'modular-col',
                                       sectionIndex: sIdx,
                                       colIndex: cIdx,
-                                      key: 'sigDesignation',
+                                      key: 'sigLabel',
                                     })
                                   }
                                   onChangeValue={(val) =>
-                                    updateColumn(sec.id, col.id, {
-                                      sigDesignation: val,
-                                    })
+                                    updateColumn(sec.id, col.id, { sigLabel: val })
                                   }
-                                  placeholder="পদবি"
+                                  placeholder="যেমন: ফিল্ড মনিটরিং অ্যাসিস্ট্যান্ট"
                                   className="w-full min-h-[38px] px-2.5 rounded-lg bg-theme-surface border border-theme-border text-xs text-theme-text-primary"
                                 />
                               </div>
+                            </div>
+                            <div>
+                              <label className="block text-[10.5px] text-theme-text-secondary mb-1">
+                                কার্যালয় / ঠিকানা (প্রতি লাইনে একটি করে লিখুন)
+                              </label>
+                              <CodeAutocompleteField
+                                multiline
+                                rows={3}
+                                maxLength={400}
+                                scope="signature"
+                                value={col.sigDesignation || ''}
+                                onFocus={() =>
+                                  onFocusTarget?.({
+                                    kind: 'modular-col',
+                                    sectionIndex: sIdx,
+                                    colIndex: cIdx,
+                                    key: 'sigDesignation',
+                                  })
+                                }
+                                onChangeValue={(val) =>
+                                  updateColumn(sec.id, col.id, {
+                                    sigDesignation: val,
+                                  })
+                                }
+                                placeholder={'জেলা উপানুষ্ঠানিক শিক্ষা ব্যুরো\nময়মনসিংহ'}
+                                className="w-full px-2.5 py-2 rounded-lg bg-theme-surface border border-theme-border text-xs text-theme-text-primary leading-relaxed resize-y"
+                              />
                             </div>
                           </div>
                         )}

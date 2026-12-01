@@ -51,7 +51,9 @@ import { TraineeBulkImportModal } from '../../components/TraineeBulkImportModal'
 import { TableSkeleton } from '../../components/Skeleton';
 import { downloadCSV, downloadExcel, generateTraineesPDF, downloadPdfBlob } from '../../lib/exportUtils';
 import { TruncatedText } from '../../components/ui/TruncatedText';
+import { TraineeAvatar } from '../../components/ui/TraineeAvatar';
 import { getTraineePermanentAddressEn, getTraineePresentAddressEn } from '../../lib/bengaliTransliteration';
+import { sanitizeImageUrl } from '../../lib/imageUrlUtils';
 
 const ITEMS_PER_PAGE = 10;
 
@@ -129,6 +131,7 @@ const TraineeList: React.FC = () => {
   // Column Visibility State (saved in localStorage)
   const DEFAULT_TRAINEE_COLUMNS: ColumnOption[] = [
     { id: 'id_reg_status', label: 'আইডি, রেজিঃ ও স্ট্যাটাস (ID, Reg & Status)', visible: true },
+    { id: 'photo', label: 'ছবি (Photo)', visible: true },
     { id: 'trainee_info', label: 'প্রশিক্ষণার্থী (Trainee Info)', visible: true, required: true },
     { id: 'batch_info', label: 'প্রতিষ্ঠান, ট্রেড ও ব্যাচ (Batch Info)', visible: true },
     { id: 'id_doc_info', label: 'পরিচয়পত্র ও বয়স (ID Doc & Age)', visible: true, required: true },
@@ -947,7 +950,8 @@ const TraineeList: React.FC = () => {
       'স্থায়ী ঠিকানা (বাংলা)',
       'স্থায়ী ঠিকানা (ইংরেজি)',
       'সর্বশেষ পাসকৃত শ্রেণি',
-      'স্ট্যাটাস'
+      'স্ট্যাটাস',
+      'ছবির লিংক (Photo URL)'
     ];
 
     const rows = exportList.map(t => {
@@ -998,7 +1002,8 @@ const TraineeList: React.FC = () => {
         perm,
         permEn,
         t.lastClassCompleted || '',
-        t.status || 'Active'
+        t.status || 'Active',
+        sanitizeImageUrl(t.photoUrl)
       ];
     });
 
@@ -1013,7 +1018,7 @@ const TraineeList: React.FC = () => {
             'Trainees',
             headers,
             rows,
-            [18, 16, 24, 24, 20, 20, 20, 20, 14, 10, 26, 24, 20, 24, 16, 16, 26, 22, 20, 24, 26, 24, 26, 18, 14]
+            [18, 16, 24, 24, 20, 20, 20, 20, 14, 10, 26, 24, 20, 24, 16, 16, 26, 22, 20, 24, 26, 24, 26, 18, 14, 32]
           )
         : await downloadCSV(baseFilename, headers, rows);
 
@@ -1681,7 +1686,7 @@ const TraineeList: React.FC = () => {
       ) : viewMode === 'table' ? (
         <div className="bg-theme-surface rounded-2xl border border-theme-border shadow-xs overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="min-w-[1160px] w-full table-fixed divide-y divide-theme-border text-left">
+            <table className="min-w-[1230px] w-full table-fixed divide-y divide-theme-border text-left">
               <thead className="bg-theme-surface-subtle text-[11px] font-bold text-theme-text-secondary uppercase tracking-wider">
                 <tr>
                   <th className="px-4 py-3.5 w-10 text-center">
@@ -1699,6 +1704,7 @@ const TraineeList: React.FC = () => {
                     </button>
                   </th>
                   {isColVisible('id_reg_status') && <th className="px-4 py-3.5 w-[115px]">আইডি</th>}
+                  {isColVisible('photo') && <th className="px-3 py-3.5 w-[72px] text-center">ছবি</th>}
                   {isColVisible('trainee_info') && <th className="px-4 py-3.5 w-[185px]">প্রশিক্ষণার্থী</th>}
                   {isColVisible('batch_info') && <th className="px-4 py-3.5 w-[185px]">ব্যাচ</th>}
                   {isColVisible('id_doc_info') && <th className="px-4 py-3.5 w-[170px] whitespace-nowrap">পরিচয়পত্র</th>}
@@ -1809,7 +1815,26 @@ const TraineeList: React.FC = () => {
                                 </td>
                               )}
 
-                              {/* 2. Trainee Info (Mandatory, Links to Profile) */}
+                              {/* 2. Trainee Round Photo */}
+                              {isColVisible('photo') && (
+                                <td className="px-3 py-3.5 text-center">
+                                  <Link
+                                    to={`/trainees/${t.id}`}
+                                    className="inline-flex items-center justify-center rounded-full hover:ring-2 hover:ring-theme-primary/40 transition"
+                                    title="প্রশিক্ষণার্থীর প্রোফাইল দেখুন"
+                                  >
+                                    <TraineeAvatar
+                                      photoUrl={t.photoUrl}
+                                      name={t.nameBn || t.nameEn}
+                                      sizeClass="w-10 h-10"
+                                      iconSize={18}
+                                      className="shadow-2xs"
+                                    />
+                                  </Link>
+                                </td>
+                              )}
+
+                              {/* 3. Trainee Info (Mandatory, Links to Profile) */}
                               {isColVisible('trainee_info') && (
                                 <td className="px-4 py-3.5">
                                   <Link
@@ -2072,7 +2097,26 @@ const TraineeList: React.FC = () => {
                           </td>
                         )}
 
-                        {/* 2. Trainee Info (Mandatory, Links to Profile) */}
+                        {/* 2. Trainee Round Photo */}
+                        {isColVisible('photo') && (
+                          <td className="px-3 py-3.5 text-center">
+                            <Link
+                              to={`/trainees/${t.id}`}
+                              className="inline-flex items-center justify-center rounded-full hover:ring-2 hover:ring-theme-primary/40 transition"
+                              title="প্রশিক্ষণার্থীর প্রোফাইল দেখুন"
+                            >
+                              <TraineeAvatar
+                                photoUrl={t.photoUrl}
+                                name={t.nameBn || t.nameEn}
+                                sizeClass="w-10 h-10"
+                                iconSize={18}
+                                className="shadow-2xs"
+                              />
+                            </Link>
+                          </td>
+                        )}
+
+                        {/* 3. Trainee Info (Mandatory, Links to Profile) */}
                         {isColVisible('trainee_info') && (
                           <td className="px-4 py-3.5">
                             <Link
@@ -2350,40 +2394,59 @@ const TraineeList: React.FC = () => {
                                 {isColVisible('id_reg_status') && renderStatusBadge(t.status)}
                               </div>
 
-                              {isColVisible('trainee_info') && (
-                                <div>
-                                  <Link
-                                    to={`/trainees/${t.id}`}
-                                    className="group block hover:text-theme-primary transition"
-                                    title="প্রশিক্ষণার্থীর প্রোফাইল দেখুন"
-                                  >
-                                    <h3 className="font-bold text-theme-text-primary text-sm leading-snug group-hover:text-theme-primary flex items-center space-x-1">
-                                      <span>{t.nameBn || t.nameEn}</span>
-                                      <ExternalLink size={12} className="opacity-0 group-hover:opacity-100 text-theme-primary transition shrink-0" />
-                                    </h3>
-                                    {t.nameEn && t.nameBn && (
-                                      <p className="text-[11px] text-theme-text-muted italic">{t.nameEn}</p>
-                                    )}
-                                  </Link>
-                                  <div className="flex items-center space-x-1 text-[11px] font-mono tabular-nums text-theme-text-secondary mt-1">
-                                    <Phone size={11} className="text-theme-text-muted shrink-0" />
-                                    <span>{t.mobileNumber || '-'}</span>
-                                  </div>
+                              {(isColVisible('photo') || isColVisible('trainee_info')) && (
+                                <div className="flex items-start space-x-3">
+                                  {isColVisible('photo') && (
+                                    <Link
+                                      to={`/trainees/${t.id}`}
+                                      className="inline-flex shrink-0 rounded-full hover:ring-2 hover:ring-theme-primary/40 transition"
+                                      title="প্রশিক্ষণার্থীর প্রোফাইল দেখুন"
+                                    >
+                                      <TraineeAvatar
+                                        photoUrl={t.photoUrl}
+                                        name={t.nameBn || t.nameEn}
+                                        sizeClass="w-11 h-11"
+                                        iconSize={20}
+                                        className="shadow-2xs"
+                                      />
+                                    </Link>
+                                  )}
+                                  {isColVisible('trainee_info') && (
+                                    <div className="min-w-0 flex-1">
+                                      <Link
+                                        to={`/trainees/${t.id}`}
+                                        className="group block hover:text-theme-primary transition"
+                                        title="প্রশিক্ষণার্থীর প্রোফাইল দেখুন"
+                                      >
+                                        <h3 className="font-bold text-theme-text-primary text-sm leading-snug group-hover:text-theme-primary flex items-center space-x-1">
+                                          <span className="truncate">{t.nameBn || t.nameEn}</span>
+                                          <ExternalLink size={12} className="opacity-0 group-hover:opacity-100 text-theme-primary transition shrink-0" />
+                                        </h3>
+                                        {t.nameEn && t.nameBn && (
+                                          <p className="text-[11px] text-theme-text-muted italic truncate">{t.nameEn}</p>
+                                        )}
+                                      </Link>
+                                      <div className="flex items-center space-x-1 text-[11px] font-mono tabular-nums text-theme-text-secondary mt-1">
+                                        <Phone size={11} className="text-theme-text-muted shrink-0" />
+                                        <span>{t.mobileNumber || '-'}</span>
+                                      </div>
                                   <div className="text-[10px] text-theme-text-muted mt-0.5">
                                     পিতা: {t.fatherNameBn || t.fatherNameEn || '-'}
                                     {t.fatherNameBn && t.fatherNameEn ? ` (${t.fatherNameEn})` : ''}
                                   </div>
-                                  {isColVisible('id_reg_status') && (
-                                    <span className="text-[11px] text-theme-text-secondary block mt-1">
-                                      রেজিস্ট্রেশন:{' '}
-                                      {t.registrationNumber ? (
-                                        <strong className="font-mono tabular-nums text-theme-text-primary">{t.registrationNumber}</strong>
-                                      ) : (
-                                        <span className="text-theme-warning font-normal italic text-[10px] bg-theme-warning-soft px-1 py-0.2 rounded border border-theme-warning-border">
-                                          অপেক্ষমাণ
+                                      {isColVisible('id_reg_status') && (
+                                        <span className="text-[11px] text-theme-text-secondary block mt-1">
+                                          রেজিস্ট্রেশন:{' '}
+                                          {t.registrationNumber ? (
+                                            <strong className="font-mono tabular-nums text-theme-text-primary">{t.registrationNumber}</strong>
+                                          ) : (
+                                            <span className="text-theme-warning font-normal italic text-[10px] bg-theme-warning-soft px-1 py-0.2 rounded border border-theme-warning-border">
+                                              অপেক্ষমাণ
+                                            </span>
+                                          )}
                                         </span>
                                       )}
-                                    </span>
+                                    </div>
                                   )}
                                 </div>
                               )}
@@ -2553,40 +2616,59 @@ const TraineeList: React.FC = () => {
                         {isColVisible('id_reg_status') && renderStatusBadge(t.status)}
                       </div>
 
-                      {isColVisible('trainee_info') && (
-                        <div>
-                          <Link
-                            to={`/trainees/${t.id}`}
-                            className="group block hover:text-theme-primary transition"
-                            title="প্রশিক্ষণার্থীর প্রোফাইল দেখুন"
-                          >
-                            <h3 className="font-bold text-theme-text-primary text-sm leading-snug group-hover:text-theme-primary flex items-center space-x-1">
-                              <span>{t.nameBn || t.nameEn}</span>
-                              <ExternalLink size={12} className="opacity-0 group-hover:opacity-100 text-theme-primary transition shrink-0" />
-                            </h3>
-                            {t.nameEn && t.nameBn && (
-                              <p className="text-[11px] text-theme-text-muted italic">{t.nameEn}</p>
-                            )}
-                          </Link>
-                          <div className="flex items-center space-x-1 text-[11px] font-mono tabular-nums text-theme-text-secondary mt-1">
-                            <Phone size={11} className="text-theme-text-muted shrink-0" />
-                            <span>{t.mobileNumber || '-'}</span>
-                          </div>
-                          <div className="text-[10px] text-theme-text-muted mt-0.5">
-                            পিতা: {t.fatherNameBn || t.fatherNameEn || '-'}
-                            {t.fatherNameBn && t.fatherNameEn ? ` (${t.fatherNameEn})` : ''}
-                          </div>
-                          {isColVisible('id_reg_status') && (
-                            <span className="text-[11px] text-theme-text-secondary block mt-1">
-                              রেজিস্ট্রেশন:{' '}
-                              {t.registrationNumber ? (
-                                <strong className="font-mono tabular-nums text-theme-text-primary">{t.registrationNumber}</strong>
-                              ) : (
-                                <span className="text-theme-warning font-normal italic text-[10px] bg-theme-warning-soft px-1 py-0.2 rounded border border-theme-warning-border">
-                                  অপেক্ষমাণ
+                      {(isColVisible('photo') || isColVisible('trainee_info')) && (
+                        <div className="flex items-start space-x-3">
+                          {isColVisible('photo') && (
+                            <Link
+                              to={`/trainees/${t.id}`}
+                              className="inline-flex shrink-0 rounded-full hover:ring-2 hover:ring-theme-primary/40 transition"
+                              title="প্রশিক্ষণার্থীর প্রোফাইল দেখুন"
+                            >
+                              <TraineeAvatar
+                                photoUrl={t.photoUrl}
+                                name={t.nameBn || t.nameEn}
+                                sizeClass="w-11 h-11"
+                                iconSize={20}
+                                className="shadow-2xs"
+                              />
+                            </Link>
+                          )}
+                          {isColVisible('trainee_info') && (
+                            <div className="min-w-0 flex-1">
+                              <Link
+                                to={`/trainees/${t.id}`}
+                                className="group block hover:text-theme-primary transition"
+                                title="প্রশিক্ষণার্থীর প্রোফাইল দেখুন"
+                              >
+                                <h3 className="font-bold text-theme-text-primary text-sm leading-snug group-hover:text-theme-primary flex items-center space-x-1">
+                                  <span className="truncate">{t.nameBn || t.nameEn}</span>
+                                  <ExternalLink size={12} className="opacity-0 group-hover:opacity-100 text-theme-primary transition shrink-0" />
+                                </h3>
+                                {t.nameEn && t.nameBn && (
+                                  <p className="text-[11px] text-theme-text-muted italic truncate">{t.nameEn}</p>
+                                )}
+                              </Link>
+                              <div className="flex items-center space-x-1 text-[11px] font-mono tabular-nums text-theme-text-secondary mt-1">
+                                <Phone size={11} className="text-theme-text-muted shrink-0" />
+                                <span>{t.mobileNumber || '-'}</span>
+                              </div>
+                              <div className="text-[10px] text-theme-text-muted mt-0.5">
+                                পিতা: {t.fatherNameBn || t.fatherNameEn || '-'}
+                                {t.fatherNameBn && t.fatherNameEn ? ` (${t.fatherNameEn})` : ''}
+                              </div>
+                              {isColVisible('id_reg_status') && (
+                                <span className="text-[11px] text-theme-text-secondary block mt-1">
+                                  রেজিস্ট্রেশন:{' '}
+                                  {t.registrationNumber ? (
+                                    <strong className="font-mono tabular-nums text-theme-text-primary">{t.registrationNumber}</strong>
+                                  ) : (
+                                    <span className="text-theme-warning font-normal italic text-[10px] bg-theme-warning-soft px-1 py-0.2 rounded border border-theme-warning-border">
+                                      অপেক্ষমাণ
+                                    </span>
+                                  )}
                                 </span>
                               )}
-                            </span>
+                            </div>
                           )}
                         </div>
                       )}
