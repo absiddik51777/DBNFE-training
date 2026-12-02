@@ -32,6 +32,7 @@ import RolesPage from './pages/Roles';
 import Settings from './pages/Settings';
 import ThemeSettings from './pages/ThemeSettings';
 import BrnVerification from './pages/BrnVerification';
+import BnfeRegistration from './pages/BnfeRegistration';
 import NotificationsPage from './pages/NotificationsPage';
 import { NotificationsProvider } from './hooks/useNotifications';
 import { PendingApproval } from './pages/PendingApproval';
@@ -183,6 +184,14 @@ const AppRoutes = () => {
           element={
             <RequireRole path="/trainees" permission="view_trainees">
               <Trainees />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="bnfe-registration"
+          element={
+            <RequireRole path="/bnfe-registration" permission="view_trainees">
+              <BnfeRegistration />
             </RequireRole>
           }
         />

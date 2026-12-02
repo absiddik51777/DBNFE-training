@@ -21,6 +21,7 @@ import {
   ShieldCheck,
   GraduationCap,
   BookOpen,
+  ClipboardCheck,
   Sun,
   Moon,
 } from 'lucide-react';
@@ -115,7 +116,8 @@ const Layout: React.FC = () => {
 
     items.push(
       { path: '/batches', name: 'ব্যাচ', sub: 'Batches', icon: <Layers size={19} /> },
-      { path: '/trainees', name: 'প্রশিক্ষণার্থী', sub: 'Trainees', icon: <Users size={19} /> }
+      { path: '/trainees', name: 'প্রশিক্ষণার্থী', sub: 'Trainees', icon: <Users size={19} /> },
+      { path: '/bnfe-registration', name: 'BNFE নিবন্ধন', sub: 'Portal Prep', icon: <ClipboardCheck size={19} /> }
     );
 
     if (SHOW_CALENDAR_MODULES) {

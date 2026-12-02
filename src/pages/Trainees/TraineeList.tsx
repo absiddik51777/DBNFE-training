@@ -1225,6 +1225,15 @@ const TraineeList: React.FC = () => {
             </button>
           )}
 
+          <Link
+            to="/bnfe-registration"
+            className="px-3.5 py-2.5 bg-theme-surface border border-theme-border text-theme-text-primary hover:bg-theme-surface-hover rounded-xl text-xs sm:text-sm font-bold flex items-center space-x-1.5 shadow-2xs transition"
+            title="BNFE ওয়েবসাইটে নিবন্ধনের জন্য তথ্য প্রস্তুত ও কপি করুন"
+          >
+            <ExternalLink size={15} className="text-theme-primary" />
+            <span>BNFE নিবন্ধন</span>
+          </Link>
+
           {canCreate && (
             <Link
               to="/trainees/add"
@@ -1637,6 +1646,15 @@ const TraineeList: React.FC = () => {
                 </button>
               </div>
             )}
+
+            <Link
+              to={`/bnfe-registration?importTraineeIds=${encodeURIComponent(Array.from(selectedIds).join(','))}`}
+              className="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-600 rounded-xl font-bold transition inline-flex items-center space-x-1"
+              title="নির্বাচিত শিক্ষার্থীদের BNFE নিবন্ধন পোর্টালে পাঠান"
+            >
+              <ExternalLink size={13} />
+              <span>BNFE নিবন্ধন</span>
+            </Link>
 
             <button
               onClick={handleClearSelection}

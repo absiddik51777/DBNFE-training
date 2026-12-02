@@ -18,6 +18,7 @@ import {
   GraduationCap,
   BookOpen,
   CalendarDays,
+  ClipboardCheck,
   LayoutDashboard,
   ChevronRight,
 } from 'lucide-react';
@@ -147,6 +148,12 @@ export const MobileMoreMenu: React.FC<MobileMoreMenuProps> = ({ isOpen, onClose 
             },
           ]
         : []),
+      {
+        path: '/bnfe-registration',
+        name: 'BNFE নিবন্ধন',
+        sub: 'Portal JSON & Userscript',
+        icon: <ClipboardCheck size={19} className="text-theme-primary" />,
+      },
       {
         path: '/attendance-sheet',
         name: 'মাসিক হাজিরা শিট',

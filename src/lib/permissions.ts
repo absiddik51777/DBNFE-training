@@ -553,6 +553,7 @@ export const PATH_TO_PAGE_PERMISSION: Record<string, string> = {
   '/trade-calendar': 'view_trades',
   '/batches': 'view_batches',
   '/trainees': 'view_trainees',
+  '/bnfe-registration': 'view_trainees',
   '/brn-verification': 'view_brn_verification',
   '/shikhon-calendar': 'view_shikhon_calendar',
   '/attendance': 'view_attendance',

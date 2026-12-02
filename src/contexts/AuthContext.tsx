@@ -50,7 +50,47 @@ const SUPER_ADMIN_EMAILS = [
 // Matches optional requireVerifiedEmail() switch in firestore.rules (OFF by default).
 const REQUIRE_VERIFIED_EMAIL = false;
 
-const SERVER_PROFILE_TIMEOUT_MS = 8000;
+const SERVER_PROFILE_TIMEOUT_MS = 20000;
+
+function isQuotaExceededError(err: any): boolean {
+  const code = String(err?.code || '').toLowerCase();
+  const msg = String(err?.message || '').toLowerCase();
+  return code.includes('resource-exhausted') || msg.includes('quota exceeded');
+}
+
+function classifyServerProfileError(err: any, fallbackTimeoutMsg: string): string {
+  if (isQuotaExceededError(err)) {
+    return 'ফায়ারবেস Firestore দৈনিক ফ্রি কোটা সীমা অতিক্রম করেছে (Quota exceeded)। আগামীকাল কোটা রিসেট হলে পুনরায় চেষ্টা করুন।';
+  }
+  const code = String(err?.code || '').toLowerCase();
+  const msg = String(err?.message || '').toLowerCase();
+  if (
+    !code ||
+    code.includes('unavailable') ||
+    code.includes('deadline-exceeded') ||
+    code.includes('network') ||
+    msg.includes('offline') ||
+    msg.includes('failed to get document') ||
+    msg.includes('network')
+  ) {
+    return fallbackTimeoutMsg;
+  }
+  return err?.message ? `${fallbackTimeoutMsg} (${err.code || err.message})` : fallbackTimeoutMsg;
+}
+
+async function fetchUserDocFromServerWithRetry(uid: string): Promise<DocumentSnapshot<DocumentData>> {
+  const userDocRef = doc(db, 'users', uid);
+  try {
+    return await getDocFromServer(userDocRef);
+  } catch (firstErr: any) {
+    if (isPermissionDeniedError(firstErr) || isQuotaExceededError(firstErr)) {
+      throw firstErr;
+    }
+    await auth.currentUser?.getIdToken().catch(() => {});
+    await new Promise((resolve) => window.setTimeout(resolve, 550));
+    return await getDocFromServer(userDocRef);
+  }
+}
 
 export const isSuperAdminEmail = (email?: string | null): boolean => {
   if (!email) return false;
@@ -500,7 +540,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             await forceLogout(MSG_INACTIVE_FORCED_LOGOUT);
             return 'logged_out';
           }
-          setProfileLoadError(MSG_SERVER_PROFILE_TIMEOUT);
+          setProfileLoadError(classifyServerProfileError(err, MSG_SERVER_PROFILE_TIMEOUT));
           setLoading(false);
           return 'skipped';
         } finally {
@@ -612,7 +652,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             void forceLogout(MSG_INACTIVE_FORCED_LOGOUT);
           } else {
             if (!profileLoadedOnceRef.current) {
-              setProfileLoadError(MSG_SERVER_PROFILE_TIMEOUT);
+              setProfileLoadError(classifyServerProfileError(err, MSG_SERVER_PROFILE_TIMEOUT));
             }
             setLoading(false);
           }
@@ -654,7 +694,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       const task = (async (): Promise<'active' | 'pending' | 'logged_out' | 'skipped'> => {
         try {
-          const snap = await getDocFromServer(doc(db, 'users', currentUser.uid));
+          const snap = await fetchUserDocFromServerWithRetry(currentUser.uid);
           if (!snap.exists()) {
             if (hadProfileRef.current) {
               await forceLogout(MSG_ACCOUNT_NOT_FOUND);
@@ -679,8 +719,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             return 'logged_out';
           }
           console.warn(`Server session verify notice (${reason}):`, err?.message || err);
-          if (reason === 'retry' && !profileLoadedOnceRef.current) {
-            setProfileLoadError(MSG_SERVER_PROFILE_TIMEOUT);
+          if ((reason === 'retry' || reason === 'manual') && !profileLoadedOnceRef.current) {
+            setProfileLoadError(classifyServerProfileError(err, MSG_SERVER_PROFILE_TIMEOUT));
             setLoading(false);
           }
           return 'skipped';
@@ -791,7 +831,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(cred.user);
 
       try {
-        const snap = await getDocFromServer(doc(db, 'users', cred.user.uid));
+        const snap = await fetchUserDocFromServerWithRetry(cred.user.uid);
         const outcome = await evaluateUserSnapshot(cred.user, snap, 'server-verify');
         if (outcome === 'logged_out') {
           throw new Error(MSG_INACTIVE_FORCED_LOGOUT);
@@ -804,10 +844,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           await forceLogout(MSG_INACTIVE_FORCED_LOGOUT);
           throw new Error(MSG_INACTIVE_FORCED_LOGOUT);
         }
-        // Network/offline error during initial getDocFromServer -> let listener & 8s retry handle
         startProfileTimeout(cred.user.uid);
         attachUserDocListener(cred.user);
-        throw new Error(MSG_SERVER_PROFILE_TIMEOUT);
+        throw new Error(classifyServerProfileError(serverErr, MSG_SERVER_PROFILE_TIMEOUT));
       }
 
       attachUserDocListener(cred.user);
@@ -850,7 +889,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(cred.user);
 
       try {
-        const snap = await getDocFromServer(doc(db, 'users', cred.user.uid));
+        const snap = await fetchUserDocFromServerWithRetry(cred.user.uid);
         const outcome = await evaluateUserSnapshot(cred.user, snap, 'server-verify');
         if (outcome === 'logged_out') {
           throw new Error(MSG_INACTIVE_FORCED_LOGOUT);
@@ -865,7 +904,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
         startProfileTimeout(cred.user.uid);
         attachUserDocListener(cred.user);
-        throw new Error(MSG_SERVER_PROFILE_TIMEOUT);
+        throw new Error(classifyServerProfileError(serverErr, MSG_SERVER_PROFILE_TIMEOUT));
       }
 
       attachUserDocListener(cred.user);
